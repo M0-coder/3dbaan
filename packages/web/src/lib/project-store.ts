@@ -77,8 +77,31 @@ function assertProjectCapacity(projects: ProjectDocument[]): void {
   }
 }
 
+function assertProjectSize(project: ProjectDocument): void {
+  if (byteLength(serializeProjectDocument(project)) > MAX_PROJECT_BYTES) {
+    throw new ProjectStorageError(
+      "This project is too large for browser storage. Export it as a project file instead.",
+    );
+  }
+}
+
 export function listLocalProjects(): ProjectDocument[] {
   return readStoredProjects();
+}
+
+export function storeLocalProjectDocument(project: ProjectDocument): ProjectDocument {
+  if (!isProjectDocument(project)) {
+    throw new ProjectStorageError("The project document is invalid.");
+  }
+
+  const projects = readStoredProjects();
+  const exists = projects.some((entry) => entry.id === project.id);
+  if (!exists) assertProjectCapacity(projects);
+  assertProjectSize(project);
+
+  const withoutCurrent = projects.filter((entry) => entry.id !== project.id);
+  writeStoredProjects([project, ...withoutCurrent]);
+  return project;
 }
 
 export function saveLocalProject(
@@ -94,13 +117,7 @@ export function saveLocalProject(
   if (!existing) assertProjectCapacity(projects);
 
   const project = createProjectDocument(name, editor, existing);
-  const serialized = serializeProjectDocument(project);
-
-  if (byteLength(serialized) > MAX_PROJECT_BYTES) {
-    throw new ProjectStorageError(
-      "This project is too large for browser storage. Export it as a project file instead.",
-    );
-  }
+  assertProjectSize(project);
 
   const withoutCurrent = projects.filter((entry) => entry.id !== project.id);
   writeStoredProjects([project, ...withoutCurrent]);
@@ -127,8 +144,7 @@ export function importLocalProject(serialized: string): ProjectDocument {
     ? createProjectDocument(`${imported.name} copy`, imported.editor)
     : imported;
 
-  writeStoredProjects([project, ...projects]);
-  return project;
+  return storeLocalProjectDocument(project);
 }
 
 export function downloadProjectDocument(project: ProjectDocument): void {

@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
-  "baselineCommit": "e4be24a74bb0a95d7c2479216c5c0403ed6d6f80",
+  "baselineCommit": "9e1705ec326103c5a32b5a385f4d7af87e2068d9",
+  "baselineReason": "Supabase SSR accounts and manual cloud project synchronization",
   "budgets": [
     {
       "name": "Engine JavaScript total",
@@ -15,7 +16,7 @@
     {
       "name": "Web JavaScript total",
       "metric": "web.javascript.totalBytes",
-      "maxBytes": 2350000
+      "maxBytes": 2900000
     },
     {
       "name": "Web largest JavaScript chunk",
@@ -35,7 +36,7 @@
     {
       "name": "Web all static assets",
       "metric": "web.allStatic.totalBytes",
-      "maxBytes": 2900000
+      "maxBytes": 3450000
     }
   ]
 }

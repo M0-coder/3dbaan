@@ -1,0 +1,203 @@
+name: Supabase schema
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-schema.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-schema.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-schema-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Migration, RLS and conflict control
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: postgres
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare Supabase auth stubs
+        shell: bash
+        run: |
+          psql --set=ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create schema auth;
+
+          create table auth.users (
+            id uuid primary key,
+            raw_user_meta_data jsonb not null default '{}'::jsonb
+          );
+
+          create function auth.uid()
+          returns uuid
+          language sql
+          stable
+          as $$
+            select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+          $$;
+          SQL
+
+      - name: Apply migration
+        run: psql --set=ON_ERROR_STOP=1 --file supabase/migrations/202607250001_cloud_accounts.sql
+
+      - name: Verify ownership and revision semantics
+        shell: bash
+        run: |
+          psql --set=ON_ERROR_STOP=1 <<'SQL'
+          insert into auth.users (id, raw_user_meta_data) values
+            ('11111111-1111-4111-8111-111111111111', '{"display_name":"Owner One"}'),
+            ('22222222-2222-4222-8222-222222222222', '{"display_name":"Owner Two"}');
+
+          do $$
+          begin
+            if not exists (
+              select 1 from pg_class
+              where oid = 'public.projects'::regclass and relrowsecurity
+            ) then
+              raise exception 'projects RLS is not enabled';
+            end if;
+
+            if not exists (
+              select 1 from pg_proc
+              where oid = 'public.save_project(text,bigint,text,jsonb)'::regprocedure
+                and prosecdef
+            ) then
+              raise exception 'save_project must be security definer';
+            end if;
+
+            if has_table_privilege('authenticated', 'public.projects', 'INSERT')
+               or has_table_privilege('authenticated', 'public.projects', 'UPDATE') then
+              raise exception 'authenticated role can bypass revision-controlled writes';
+            end if;
+
+            if not has_table_privilege('authenticated', 'public.projects', 'SELECT')
+               or not has_table_privilege('authenticated', 'public.projects', 'DELETE') then
+              raise exception 'authenticated project read/delete privileges are incomplete';
+            end if;
+
+            if not has_function_privilege(
+              'authenticated',
+              'public.save_project(text,bigint,text,jsonb)',
+              'EXECUTE'
+            ) then
+              raise exception 'authenticated role cannot execute save_project';
+            end if;
+          end
+          $$;
+
+          set role authenticated;
+          select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+
+          select public.save_project(
+            'project-a',
+            0,
+            'Project A',
+            jsonb_build_object(
+              'kind', '3dbaan-project',
+              'schemaVersion', 1,
+              'id', 'project-a',
+              'name', 'Project A'
+            )
+          );
+
+          select public.save_project(
+            'project-a',
+            1,
+            'Project A',
+            jsonb_build_object(
+              'kind', '3dbaan-project',
+              'schemaVersion', 1,
+              'id', 'project-a',
+              'name', 'Project A',
+              'updated', true
+            )
+          );
+
+          do $$
+          begin
+            perform public.save_project(
+              'project-a',
+              1,
+              'Project A',
+              jsonb_build_object(
+                'kind', '3dbaan-project',
+                'schemaVersion', 1,
+                'id', 'project-a',
+                'name', 'Project A',
+                'stale', true
+              )
+            );
+            raise exception 'stale revision was accepted';
+          exception
+            when serialization_failure then null;
+          end
+          $$;
+
+          do $$
+          begin
+            if (select count(*) from public.projects) <> 1 then
+              raise exception 'owner cannot read own project';
+            end if;
+            if (select revision from public.projects where id = 'project-a') <> 2 then
+              raise exception 'project revision did not advance to 2';
+            end if;
+            if (select count(*) from public.project_versions where project_id = 'project-a') <> 2 then
+              raise exception 'project version history is incomplete';
+            end if;
+          end
+          $$;
+
+          select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', false);
+
+          do $$
+          begin
+            if (select count(*) from public.projects) <> 0 then
+              raise exception 'RLS exposed another user project';
+            end if;
+            if (select count(*) from public.project_versions) <> 0 then
+              raise exception 'RLS exposed another user project history';
+            end if;
+            if (select count(*) from public.profiles) <> 1 then
+              raise exception 'profile RLS did not isolate the active user';
+            end if;
+            if (select count(*) from public.entitlements) <> 1 then
+              raise exception 'entitlement RLS did not isolate the active user';
+            end if;
+          end
+          $$;
+
+          reset role;
+          SQL
