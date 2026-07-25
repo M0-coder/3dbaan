@@ -15,6 +15,9 @@ create table if not exists public.projects (
   document jsonb not null check (
     jsonb_typeof(document) = 'object'
     and document @> '{"kind":"3dbaan-project","schemaVersion":1}'::jsonb
+    and document ->> 'id' = id
+    and document ->> 'name' = name
+    and pg_column_size(document) <= 2000000
   ),
   revision bigint not null default 1 check (revision > 0),
   created_at timestamptz not null default timezone('utc', now()),
@@ -32,7 +35,7 @@ create table if not exists public.project_versions (
   revision bigint not null check (revision > 0),
   name text not null check (char_length(name) between 1 and 80),
   schema_version smallint not null check (schema_version = 1),
-  document jsonb not null,
+  document jsonb not null check (pg_column_size(document) <= 2000000),
   created_at timestamptz not null default timezone('utc', now()),
   unique (user_id, project_id, revision),
   foreign key (user_id, project_id)
@@ -78,6 +81,17 @@ create trigger on_auth_user_created
 after insert on auth.users
 for each row execute function public.handle_new_user();
 
+insert into public.profiles (user_id, display_name)
+select
+  id,
+  nullif(trim(coalesce(raw_user_meta_data ->> 'display_name', '')), '')
+from auth.users
+on conflict (user_id) do nothing;
+
+insert into public.entitlements (user_id)
+select id from auth.users
+on conflict (user_id) do nothing;
+
 create or replace function public.capture_project_version()
 returns trigger
 language plpgsql
@@ -119,27 +133,32 @@ create or replace function public.save_project(
 )
 returns public.projects
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
   v_user_id uuid := auth.uid();
+  v_project_id text := trim(p_project_id);
+  v_name text := trim(p_name);
   v_project public.projects;
 begin
   if v_user_id is null then
     raise exception 'authentication_required' using errcode = '28000';
   end if;
 
-  if char_length(trim(p_project_id)) not between 1 and 200 then
+  if char_length(v_project_id) not between 1 and 200 then
     raise exception 'invalid_project_id' using errcode = '22023';
   end if;
 
-  if char_length(trim(p_name)) not between 1 and 80 then
+  if char_length(v_name) not between 1 and 80 then
     raise exception 'invalid_project_name' using errcode = '22023';
   end if;
 
   if jsonb_typeof(p_document) <> 'object'
-     or not (p_document @> '{"kind":"3dbaan-project","schemaVersion":1}'::jsonb) then
+     or not (p_document @> '{"kind":"3dbaan-project","schemaVersion":1}'::jsonb)
+     or p_document ->> 'id' <> v_project_id
+     or p_document ->> 'name' <> v_name
+     or pg_column_size(p_document) > 2000000 then
     raise exception 'invalid_project_document' using errcode = '22023';
   end if;
 
@@ -147,7 +166,7 @@ begin
     into v_project
     from public.projects
    where user_id = v_user_id
-     and id = p_project_id
+     and id = v_project_id
    for update;
 
   if found then
@@ -156,13 +175,13 @@ begin
     end if;
 
     update public.projects
-       set name = trim(p_name),
+       set name = v_name,
            document = p_document,
            schema_version = 1,
            revision = revision + 1,
            updated_at = timezone('utc', now())
      where user_id = v_user_id
-       and id = p_project_id
+       and id = v_project_id
      returning * into v_project;
   else
     if coalesce(p_expected_revision, 0) <> 0 then
@@ -178,8 +197,8 @@ begin
       revision
     ) values (
       v_user_id,
-      trim(p_project_id),
-      trim(p_name),
+      v_project_id,
+      v_name,
       1,
       p_document,
       1
@@ -245,9 +264,10 @@ revoke all on public.entitlements from anon;
 
 revoke insert, update, delete on public.project_versions from authenticated;
 revoke insert, update, delete on public.entitlements from authenticated;
+revoke insert, update on public.projects from authenticated;
 
 grant select, update on public.profiles to authenticated;
-grant select, insert, update, delete on public.projects to authenticated;
+grant select, delete on public.projects to authenticated;
 grant select on public.project_versions to authenticated;
 grant select on public.entitlements to authenticated;
 
