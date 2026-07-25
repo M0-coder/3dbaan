@@ -192,6 +192,7 @@ export function ExportModal({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const autoStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [hasAutoStopTimer, setHasAutoStopTimer] = useState(false);
 
   // Post-recording state
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -222,6 +223,7 @@ export function ExportModal({
       clearTimeout(autoStopTimerRef.current);
       autoStopTimerRef.current = null;
     }
+    setHasAutoStopTimer(false);
     mediaRecorderRef.current?.stop();
     setIsRecording(false);
     setRecordingElapsed(0);
@@ -260,9 +262,12 @@ export function ExportModal({
         setIsRecording(true);
 
         if (autoStopMs) {
+          setHasAutoStopTimer(true);
           autoStopTimerRef.current = setTimeout(() => {
             stopRecording();
           }, autoStopMs);
+        } else {
+          setHasAutoStopTimer(false);
         }
       }, 150);
     },
@@ -395,7 +400,7 @@ export function ExportModal({
         >
           <div className="h-3 w-3 rounded-full bg-red-500 animate-pulse" />
           <span className="text-sm font-mono text-white tabular-nums">
-            {autoStopTimerRef.current && cycleSec && videoCycles
+            {hasAutoStopTimer && cycleSec && videoCycles
               ? `${Math.max(0, cycleSec * videoCycles - recordingElapsed).toFixed(1)}s`
               : `${recordingElapsed.toFixed(1)}s`}
           </span>

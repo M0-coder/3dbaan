@@ -582,11 +582,15 @@ function TexturePresetPicker({
   const [selectedName, setSelectedName] = useState<string | null>(null);
 
   useEffect(() => {
-    const generated: Record<string, string> = {};
-    texturePresets.forEach((preset) => {
-      generated[preset.name] = preset.generate();
+    const frameId = requestAnimationFrame(() => {
+      const generated: Record<string, string> = {};
+      texturePresets.forEach((preset) => {
+        generated[preset.name] = preset.generate();
+      });
+      setPreviews(generated);
     });
-    setPreviews(generated);
+
+    return () => cancelAnimationFrame(frameId);
   }, []);
 
   return (

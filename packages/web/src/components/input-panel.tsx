@@ -70,7 +70,11 @@ export function InputPanel({
 
   // Collapse on mobile after mount
   useEffect(() => {
-    if (window.innerWidth < 768) setExpanded(false);
+    const frameId = requestAnimationFrame(() => {
+      if (window.innerWidth < 768) setExpanded(false);
+    });
+
+    return () => cancelAnimationFrame(frameId);
   }, []);
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [uploadedSvgContent, setUploadedSvgContent] = useState<string | null>(null);
@@ -79,11 +83,15 @@ export function InputPanel({
 
   // Sync dropped file from parent (drag-and-drop)
   useEffect(() => {
-    if (droppedFile) {
+    if (!droppedFile) return;
+
+    const frameId = requestAnimationFrame(() => {
       setUploadedFileName(droppedFile.name);
       setUploadedSvgContent(droppedFile.content);
       setExpanded(true);
-    }
+    });
+
+    return () => cancelAnimationFrame(frameId);
   }, [droppedFile]);
 
   // Render the uploaded SVG preview as an inert image. Encoding the markup as a
