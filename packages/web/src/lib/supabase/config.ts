@@ -19,8 +19,11 @@ function normalizeUrl(value: string): string | null {
 }
 
 function isVercelDeployment(): boolean {
-  const environment = process.env.NEXT_PUBLIC_VERCEL_ENV;
-  return environment === "production" || environment === "preview";
+  if (typeof window !== "undefined") {
+    return window.location.hostname.endsWith(".vercel.app");
+  }
+
+  return process.env.VERCEL === "1";
 }
 
 export function getSupabasePublicConfig(): SupabasePublicConfig | null {
