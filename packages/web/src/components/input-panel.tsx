@@ -29,10 +29,11 @@ import {
 } from "@/components/ui/tooltip";
 import { PixelEditor } from "@/components/pixel-editor";
 import { TextInput } from "@/components/text-input";
+import type { PixelGrid, ProjectInputTab } from "@/lib/project-document";
 
 interface InputPanelProps {
-  inputTab: string;
-  onInputTabChange: (tab: string) => void;
+  inputTab: ProjectInputTab;
+  onInputTabChange: (tab: ProjectInputTab) => void;
   customSvg: string;
   onCustomSvgChange: (v: string) => void;
   onFileSvgChange: (svg: string) => void;
@@ -42,10 +43,16 @@ interface InputPanelProps {
   onFontChange?: (font: string) => void;
   initialText?: string;
   initialFont?: string;
+  initialPixels?: PixelGrid | null;
+  onPixelsChange?: (pixels: PixelGrid) => void;
   droppedFile?: { name: string; content: string } | null;
 }
 
-const tabs = [
+const tabs: Array<{
+  value: ProjectInputTab;
+  icon: typeof Pencil;
+  label: string;
+}> = [
   { value: "draw", icon: Pencil, label: "Draw" },
   { value: "text", icon: Type, label: "Text" },
   { value: "code", icon: Code, label: "SVG Code" },
@@ -64,6 +71,8 @@ export function InputPanel({
   onFontChange,
   initialText,
   initialFont,
+  initialPixels,
+  onPixelsChange,
   droppedFile,
 }: InputPanelProps) {
   const [expanded, setExpanded] = useState(true);
@@ -114,7 +123,7 @@ export function InputPanel({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [expanded]);
 
-  const handleTabClick = (value: string) => {
+  const handleTabClick = (value: ProjectInputTab) => {
     if (inputTab === value && expanded) {
       setExpanded(false);
     } else {
@@ -178,7 +187,11 @@ export function InputPanel({
         className="w-80 rounded-xl bg-card/70 backdrop-blur-xl border border-white/[0.06] shadow-[0_8px_32px_oklch(0_0_0/0.4)] p-3"
       >
             <div className={inputTab === "draw" ? "" : "hidden"}>
-              <PixelEditor onSvgChange={onPixelSvgChange} />
+              <PixelEditor
+                onSvgChange={onPixelSvgChange}
+                initialPixels={initialPixels}
+                onPixelsChange={onPixelsChange}
+              />
             </div>
             <div className={inputTab === "text" ? "" : "hidden"}>
               <TextInput onSvgChange={onTextSvgChange} onTextChange={onTextChange} onFontChange={onFontChange} initialText={initialText} initialFont={initialFont} active={inputTab === "text" && expanded} />
