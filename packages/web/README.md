@@ -1,6 +1,6 @@
-# 3dsvg — Web Editor
+# 3dbaan — Web Editor
 
-Visual editor for designing 3D objects from SVGs, text, and pixel art. This is the app behind [3dsvg.design](https://3dsvg.design).
+The 3dbaan visual editor creates interactive 3D objects from SVGs, text, and pixel art. It exports images, video, 3D model files, and reusable React embed code.
 
 ## Development
 
@@ -18,34 +18,56 @@ Or from this directory:
 npm run dev
 ```
 
-The web editor imports the engine as a workspace dependency (`"3dsvg": "file:../engine"`), so changes to the engine require a rebuild to be picked up.
+Set `NEXT_PUBLIC_SITE_URL` to the deployed production origin so metadata and social previews use the correct URL.
+
+## Engine compatibility
+
+The web editor imports the engine as a workspace dependency using the legacy technical package name:
+
+```json
+"3dsvg": "file:../engine"
+```
+
+This name is intentionally unchanged during the public-brand migration because generated embed code currently installs the published `3dsvg` package. The engine package migration will be handled separately after a valid 3dbaan distribution scope is available.
 
 ## Features
 
-- **4 input methods** — Text (10 Google Fonts), Pixel Editor, SVG Code, File Upload
-- **10 material presets** — Default, Plastic, Metal, Glass, Rubber, Chrome, Gold, Clay, Emissive, Holographic
+- **4 input methods** — Text, Pixel Editor, SVG Code, and File Upload
+- **10 material presets** — Default, Plastic, Metal, Glass, Rubber, Chrome, Gold, Clay, Emissive, and Holographic
 - **7 animations** — Spin, Float, Pulse, Wobble, Swing, Spin+Float, or static
-- **Textures** — 10 procedural presets or upload your own
-- **Configurable lighting** — Key light position/intensity, ambient, shadows
+- **Textures** — Procedural presets or custom uploads
+- **Configurable lighting** — Key light, ambient light, and shadows
 - **PNG export** — Transparent or with background, up to 4K resolution
-- **Video export** — 60fps capture with iOS-style trim UI, MP4 (via FFmpeg WASM) or WebM
-- **3D model export** — Download the scene as GLB (preserves color + materials), STL (for 3D printing), OBJ, or PLY
-- **Camera mode** — iPhone-style shutter button, aspect ratio picker, viewfinder overlay
-- **Interactive canvas** — Drag rotation with momentum, scroll zoom, cursor-follow orbit
-- **Embed code export** — Copy-ready `<SVG3D>` JSX snippet with all props from the current editor state
-- **Drag & drop** — Drop SVG files anywhere on the page to load them
+- **Video export** — 60fps capture, trimming, MP4 conversion, and WebM
+- **3D model export** — GLB, STL, OBJ, and PLY
+- **Camera mode** — Shutter control, aspect-ratio picker, and viewfinder overlay
+- **Interactive canvas** — Drag rotation, momentum, zoom, and cursor-follow orbit
+- **Embed code export** — Copy-ready `<SVG3D>` JSX generated from the editor state
+- **Drag and drop** — Load SVG files directly into the editor
+
+## Quality and security
+
+The application is checked by permanent pull-request gates for:
+
+- locked dependency installation;
+- ESLint and React safety rules;
+- complete engine and web builds;
+- bundle-size budgets;
+- production dependency advisories.
+
+Conservative HTTP response headers are configured in `next.config.ts`.
 
 ## Tech Stack
 
 | Library | Purpose |
 |---------|---------|
-| [Next.js 16](https://nextjs.org/) | App framework |
-| [React Three Fiber](https://docs.pmnd.rs/react-three-fiber) | Declarative Three.js |
-| [Framer Motion](https://www.framer.com/motion/) | UI animations |
-| [FFmpeg WASM](https://ffmpegwasm.netlify.app/) | Video conversion |
+| [Next.js 16](https://nextjs.org/) | Application framework |
+| [React Three Fiber](https://docs.pmnd.rs/react-three-fiber) | Declarative Three.js rendering |
+| [Framer Motion](https://www.framer.com/motion/) | UI animation |
+| [FFmpeg WASM](https://ffmpegwasm.netlify.app/) | Browser video conversion |
 | [shadcn/ui](https://ui.shadcn.com/) | UI components |
 | [Tailwind CSS v4](https://tailwindcss.com/) | Styling |
 
-## License
+## License and upstream
 
-MIT — [Renato Costa](https://renato.works)
+The web editor is distributed under the MIT License. Original upstream copyright and provenance are preserved in the repository root [`LICENSE`](../../LICENSE) and [`UPSTREAM.md`](../../UPSTREAM.md).

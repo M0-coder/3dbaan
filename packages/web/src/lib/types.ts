@@ -1,7 +1,7 @@
 /**
  * Shared Types — Web editor only
  *
- * Material types come from the engine ("3dsvg").
+ * Material types come from the legacy engine package ("3dsvg").
  * Texture and light settings are web-editor-specific.
  */
 

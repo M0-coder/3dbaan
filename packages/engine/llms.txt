@@ -1,10 +1,10 @@
-# 3dsvg
+# 3dbaan Engine
 
 Embeddable React component that turns SVGs and text into interactive 3D objects with PBR materials, textures, animations, and shadows.
 
-npm: https://www.npmjs.com/package/3dsvg
-Visual editor: https://3dsvg.design
-GitHub: https://github.com/renatoworks/3dsvg
+Compatibility npm package: https://www.npmjs.com/package/3dsvg
+Visual editor: packages/web (3dbaan)
+GitHub: https://github.com/morimilpabfelon-cell/3dbaan
 
 ## Install
 

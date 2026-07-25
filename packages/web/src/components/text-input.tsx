@@ -11,6 +11,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
+import { PRODUCT_DEMO_TEXT } from "@/lib/brand";
 import * as opentype from "opentype.js";
 
 const FONTS = [
@@ -104,7 +105,7 @@ interface TextInputProps {
 
 export function TextInput({ onSvgChange, onTextChange, onFontChange, initialText, initialFont, active }: TextInputProps & { active?: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState(initialText ?? "3DSVG");
+  const [text, setText] = useState(initialText ?? PRODUCT_DEMO_TEXT);
   const [fontName, setFontName] = useState(initialFont ?? "Rubik Mono One");
   const [fontState, setFontState] = useState<{
     name: string;

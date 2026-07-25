@@ -1,12 +1,14 @@
-# 3dsvg
+# 3dbaan Engine
 
-![3dsvg](https://raw.githubusercontent.com/renatoworks/3dsvg/main/.github/assets/demo.png)
+![3dbaan engine](../../.github/assets/demo.png)
 
-The easiest way to turn SVGs into interactive React 3D components.
+The compatibility engine used by 3dbaan to turn SVGs and text into interactive React 3D components.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/renatoworks/3dsvg/blob/main/LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
 [![npm](https://img.shields.io/npm/v/3dsvg)](https://www.npmjs.com/package/3dsvg)
 [![npm bundle size](https://img.shields.io/bundlephobia/minzip/3dsvg)](https://bundlephobia.com/package/3dsvg)
+
+> Compatibility note: the engine still uses the legacy npm name `3dsvg`. The public product and web editor are branded as **3dbaan**. Package migration will be versioned separately so existing embeds continue to install successfully.
 
 ## Install
 
@@ -45,7 +47,7 @@ const SVG3D = dynamic(
 
 ## Demo & Editor
 
-Design 3D objects visually and export embed code at [3dsvg.design](https://3dsvg.design).
+Design 3D objects visually and export embed code with the [3dbaan web editor](../web/README.md).
 
 ## Props
 
@@ -187,8 +189,6 @@ Geometry processing is asynchronous — complex SVGs are processed in batches to
 
 DM Sans · Bebas Neue · Playfair Display · Righteous · Black Ops One · Permanent Marker · Rubik Mono One · Pacifico · Oswald · Archivo Black
 
-## License
+## License and upstream
 
-MIT — [Renato Costa](https://renato.works)
-
-Made in [Blueberry](https://meetblueberry.com) 🫐
+The engine is distributed under the MIT License. Original copyright and source provenance are preserved in the repository root [`LICENSE`](../../LICENSE), the package [`LICENSE`](LICENSE), and [`UPSTREAM.md`](../../UPSTREAM.md).

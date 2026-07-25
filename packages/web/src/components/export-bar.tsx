@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/dialog";
 import { VideoTrimmer } from "@/components/video-trimmer";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
+import { DEFAULT_EXPORT_BASENAME } from "@/lib/brand";
 
 /** Duration of one full animation cycle in seconds, at speed=1 */
 function getCycleDuration(type: string, speed: number): number | null {
@@ -288,7 +289,7 @@ export function ExportModal({
   const handleImageDownload = useCallback(() => {
     captureFn.current?.(resolution, withBg, (dataUrl) => {
       const link = document.createElement("a");
-      link.download = "3dsvg-export.png";
+      link.download = `${DEFAULT_EXPORT_BASENAME}-export.png`;
       link.href = dataUrl;
       link.click();
       track("Image Download", { resolution, withBackground: withBg, aspect: aspect });
@@ -317,7 +318,7 @@ export function ExportModal({
         // Fast path: no processing needed, download original
         const url = URL.createObjectURL(originalWebm);
         const link = document.createElement("a");
-        link.download = "3dsvg-video.webm";
+        link.download = `${DEFAULT_EXPORT_BASENAME}-video.webm`;
         link.href = url;
         link.click();
         track("Video Download", { format: "webm", resolution, quality: videoQuality, aspect });
@@ -355,7 +356,7 @@ export function ExportModal({
         const ext = videoFormat;
         const url = URL.createObjectURL(mp4Blob);
         const link = document.createElement("a");
-        link.download = `3dsvg-video.${ext}`;
+        link.download = `${DEFAULT_EXPORT_BASENAME}-video.${ext}`;
         link.href = url;
         link.click();
         track("Video Download", { format: videoFormat, resolution, quality: videoQuality, aspect });

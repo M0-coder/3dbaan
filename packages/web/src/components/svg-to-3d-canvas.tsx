@@ -3,7 +3,7 @@
  * SVG-to-3D Canvas
  * =============================================================================
  *
- * Web editor wrapper around the 3dsvg engine's <SVG3D> component. Injects
+ * 3dbaan editor wrapper around the legacy engine's <SVG3D> component. Injects
  * web-only children: draggable light orb, background plane, and high-res
  * export capture.
  */
@@ -22,6 +22,7 @@ import { SVG3D } from "3dsvg";
 import type { AnimationType, MaterialSettings } from "3dsvg";
 
 import { type TextureSettings } from "@/lib/types";
+import { DEFAULT_EXPORT_BASENAME } from "@/lib/brand";
 
 export type { AnimationType, MaterialSettings };
 export type Export3DFormat = "stl" | "glb" | "obj" | "ply";
@@ -249,7 +250,7 @@ function Download3DCapture({
 
   useEffect(() => {
     if (!register3DExport) return;
-    register3DExport((format, filename = "3dsvg") => {
+    register3DExport((format, filename = DEFAULT_EXPORT_BASENAME) => {
       const group = buildExportGroup(scene);
       if (group.children.length === 0) return;
 

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { PRODUCT_DESCRIPTION, PRODUCT_NAME, SITE_URL } from "@/lib/brand";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -22,22 +23,22 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "3dsvg — The easiest way to turn SVGs into 3D",
-  description: "Turn any SVG into interactive 3D objects. Animate and export as 4K image or video. 100% free, no account or subscription needed.",
-  metadataBase: new URL("https://3dsvg.design"),
+  title: `${PRODUCT_NAME} — SVG, text, and pixel art to 3D`,
+  description: PRODUCT_DESCRIPTION,
+  metadataBase: new URL(SITE_URL),
   openGraph: {
-    title: "3dsvg — The easiest way to turn SVGs into 3D",
-    description: "Turn any SVG into interactive 3D objects. Animate and export as 4K image or video. 100% free, no account or subscription needed.",
-    url: "https://3dsvg.design",
-    siteName: "3dsvg",
+    title: `${PRODUCT_NAME} — SVG, text, and pixel art to 3D`,
+    description: PRODUCT_DESCRIPTION,
+    url: SITE_URL,
+    siteName: PRODUCT_NAME,
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "3dsvg — The easiest way to turn SVGs into 3D",
-    description: "Turn any SVG into interactive 3D objects. Animate and export as 4K image or video. 100% free, no account or subscription needed.",
+    title: `${PRODUCT_NAME} — SVG, text, and pixel art to 3D`,
+    description: PRODUCT_DESCRIPTION,
   },
-  keywords: ["3d", "svg", "react", "three.js", "embed", "webgl", "pixel art", "text to 3d", "svg to 3d", "free"],
+  keywords: ["3d", "svg", "react", "three.js", "embed", "webgl", "pixel art", "text to 3d", "svg to 3d"],
 };
 
 export default function RootLayout({
