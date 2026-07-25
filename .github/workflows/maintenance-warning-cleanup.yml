@@ -14,7 +14,7 @@ jobs:
     if: >-
       github.event.pull_request.number == 2 &&
       github.event.pull_request.head.ref == 'fix/eslint-warnings' &&
-      github.actor == 'morimilpabfelon-cell'
+      github.event.pull_request.user.login == 'morimilpabfelon-cell'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
