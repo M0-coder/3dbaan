@@ -12,9 +12,12 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Eraser, Paintbrush, RotateCcw } from "lucide-react";
+import type { PixelGrid } from "@/lib/project-document";
 
 interface PixelEditorProps {
   onSvgChange: (svg: string) => void;
+  initialPixels?: PixelGrid | null;
+  onPixelsChange?: (pixels: PixelGrid) => void;
 }
 
 // Traces outlines of filled pixel regions using edge detection.
@@ -130,7 +133,7 @@ function createEmptyGrid(size: number): boolean[][] {
   return Array.from({ length: size }, () => Array(size).fill(false));
 }
 
-function createDefaultGrid(): boolean[][] {
+function createDefaultGrid(): PixelGrid {
   // Classic Space Invader — symmetric, centered in 16x16
   // Using a bitmap approach: define rows as binary strings (1=filled)
   const rows = [
@@ -155,9 +158,25 @@ function createDefaultGrid(): boolean[][] {
   return grid;
 }
 
-export function PixelEditor({ onSvgChange }: PixelEditorProps) {
+function createInitialGrid(initialPixels?: PixelGrid | null): PixelGrid {
+  if (
+    initialPixels?.length === 16 &&
+    initialPixels.every(
+      (row) => row.length === 16 && row.every((cell) => typeof cell === "boolean"),
+    )
+  ) {
+    return initialPixels.map((row) => [...row]);
+  }
+  return createDefaultGrid();
+}
+
+export function PixelEditor({
+  onSvgChange,
+  initialPixels,
+  onPixelsChange,
+}: PixelEditorProps) {
   const [gridSize] = useState(16);
-  const [pixels, setPixels] = useState<boolean[][]>(() => createDefaultGrid());
+  const [pixels, setPixels] = useState<PixelGrid>(() => createInitialGrid(initialPixels));
   const [tool, setTool] = useState<"draw" | "erase">("draw");
   const [isDrawing, setIsDrawing] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -178,7 +197,8 @@ export function PixelEditor({ onSvgChange }: PixelEditorProps) {
   useEffect(() => {
     const svg = pixelsToSvg(pixels, gridSize);
     onSvgChange(svg);
-  }, [pixels, gridSize, onSvgChange]);
+    onPixelsChange?.(pixels.map((row) => [...row]));
+  }, [pixels, gridSize, onSvgChange, onPixelsChange]);
 
   const togglePixel = useCallback(
     (x: number, y: number) => {

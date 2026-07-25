@@ -12,7 +12,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
-import { Settings2, CodeXml, MessageCircle, Download } from "lucide-react";
+import { Settings2, CodeXml, MessageCircle, Download, FolderOpen } from "lucide-react";
 import { defaultLightSettings, type LightSettings, type Export3DFormat } from "@/components/svg-to-3d-canvas";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +27,7 @@ import { EmbedDialog } from "@/components/embed-dialog";
 import { DownloadDialog } from "@/components/download-dialog";
 import { Freedback } from "@/components/freedback";
 import { GitHubStarBadge } from "@/components/github-star-badge";
+import { ProjectDialog } from "@/components/project-dialog";
 import {
   defaultTextureSettings,
   defaultMaterialSettings,
@@ -34,6 +35,11 @@ import {
   type MaterialSettings,
 } from "@/lib/types";
 import { DEFAULT_EXPORT_BASENAME, PRODUCT_DEMO_TEXT } from "@/lib/brand";
+import type {
+  PixelGrid,
+  ProjectEditorState,
+  ProjectInputTab,
+} from "@/lib/project-document";
 
 const SVGTo3DCanvas = dynamic(
   () =>
@@ -51,8 +57,10 @@ export default function Home() {
   const [customSvg, setCustomSvg] = useState("");
   const [fileSvg, setFileSvg] = useState("");
   const [pixelSvg, setPixelSvg] = useState("");
+  const [pixelGrid, setPixelGrid] = useState<PixelGrid | null>(null);
   const [textSvg, setTextSvg] = useState("");
-  const [inputTab, setInputTab] = useState("draw");
+  const [lastActiveSvg, setLastActiveSvg] = useState("");
+  const [inputTab, setInputTab] = useState<ProjectInputTab>("draw");
   const [depth, setDepth] = useState(1);
   const [smoothness, setSmoothness] = useState(0.6);
   const [color, setColor] = useState("#4f46e5");
@@ -84,6 +92,8 @@ export default function Home() {
   const [embedOpen, setEmbedOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [projectsOpen, setProjectsOpen] = useState(false);
+  const [inputPanelKey, setInputPanelKey] = useState(0);
 
   // --- Export bar ---
   const [exportOpen] = useState(true);
@@ -176,20 +186,87 @@ export default function Home() {
     setTextSvg(svg);
   }, []);
 
+  const handleProjectLoad = useCallback((project: ProjectEditorState) => {
+    setCustomSvg(project.customSvg);
+    setFileSvg(project.fileSvg);
+    setPixelSvg(project.pixelSvg);
+    setPixelGrid(project.pixelGrid);
+    setTextSvg(project.textSvg);
+    setLastActiveSvg(project.lastActiveSvg);
+    setInputTab(project.inputTab);
+    setDepth(project.depth);
+    setSmoothness(project.smoothness);
+    setColor(project.color);
+    setBgColor(project.bgColor);
+    setTextureUrl(project.textureUrl);
+    setTextureSettings({ ...project.textureSettings });
+    setMaterialSettings({ ...project.materialSettings });
+    setCursorOrbit(project.cursorOrbit);
+    setOrbitStrength(project.orbitStrength);
+    setResetOnIdle(project.resetOnIdle);
+    setResetDelay(project.resetDelay);
+    setRotationX(project.rotationX);
+    setRotationY(project.rotationY);
+    setZoom(project.zoom);
+    setAnimate(project.animate);
+    setAnimateSpeed(project.animateSpeed);
+    setAnimateReverse(project.animateReverse);
+    setLightSettings({ ...project.lightSettings });
+    setCurrentText(project.currentText);
+    setCurrentFont(project.currentFont);
+    setDroppedFile(
+      project.fileSvg
+        ? { name: "saved-project.svg", content: project.fileSvg }
+        : null,
+    );
+    setControlsOpen(false);
+    setTopPanel("toolbar");
+    setInputPanelKey((key) => key + 1);
+    setResetKey((key) => key + 1);
+  }, []);
+
   // Show SVG from the active tab. When switching to an empty tab,
   // keep showing the last non-empty SVG that was displayed.
-  const svgByTab: Record<string, string> = {
+  const svgByTab: Record<ProjectInputTab, string> = {
     text: textSvg,
     draw: pixelSvg,
     code: customSvg.trim(),
     file: fileSvg,
   };
   const tabSvg = svgByTab[inputTab] ?? "";
-  const [lastActiveSvg, setLastActiveSvg] = useState("");
   if (tabSvg && tabSvg !== lastActiveSvg) {
     setLastActiveSvg(tabSvg);
   }
   const activeSvg = tabSvg || lastActiveSvg;
+  const projectState: ProjectEditorState = {
+    customSvg,
+    fileSvg,
+    pixelSvg,
+    pixelGrid,
+    textSvg,
+    lastActiveSvg: activeSvg,
+    inputTab,
+    depth,
+    smoothness,
+    color,
+    bgColor,
+    textureUrl,
+    textureSettings,
+    materialSettings,
+    cursorOrbit,
+    orbitStrength,
+    resetOnIdle,
+    resetDelay,
+    rotationX,
+    rotationY,
+    zoom,
+    animate,
+    animateSpeed,
+    animateReverse,
+    lightSettings,
+    currentText,
+    currentFont,
+  };
 
   return (
     <main className="relative w-screen overflow-hidden bg-background h-[100svh]">
@@ -249,6 +326,7 @@ export default function Home() {
           className={`pointer-events-none relative ${topPanel === "toolbar" ? "z-20" : "z-[8]"}`}
         >
           <InputPanel
+            key={inputPanelKey}
             inputTab={inputTab}
             onInputTabChange={(tab) => { setInputTab(tab); setTopPanel("toolbar"); }}
             customSvg={customSvg}
@@ -260,6 +338,8 @@ export default function Home() {
             onFontChange={setCurrentFont}
             initialText={currentText}
             initialFont={currentFont}
+            initialPixels={pixelGrid}
+            onPixelsChange={setPixelGrid}
             droppedFile={droppedFile}
           />
         </motion.div>
@@ -268,6 +348,19 @@ export default function Home() {
 
       {/* Top-right: embed + gear buttons */}
       <div className={`pointer-events-auto absolute top-5 right-5 flex gap-2 ${topPanel === "settings" ? "z-[60]" : "z-[8]"}`}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setProjectsOpen(true)}
+              className="rounded-full bg-card/70 backdrop-blur-xl border border-white/[0.06] shadow-[0_8px_32px_oklch(0_0_0/0.4)] h-10 w-10"
+            >
+              <FolderOpen className="h-4 w-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">Projects</TooltipContent>
+        </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -392,6 +485,14 @@ export default function Home() {
           </div>
         </motion.div>
       )}
+
+      {/* Local project manager */}
+      <ProjectDialog
+        open={projectsOpen}
+        onOpenChange={setProjectsOpen}
+        currentState={projectState}
+        onLoad={handleProjectLoad}
+      />
 
       {/* Feedback widget */}
       <Freedback storage="email" open={feedbackOpen} onOpenChange={setFeedbackOpen} hideButton />
