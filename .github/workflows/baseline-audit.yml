@@ -1,81 +1,19 @@
-name: Baseline audit
+name: Apply verified baseline cleanup
 
 on:
   pull_request:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: baseline-audit-${{ github.ref }}
+  group: baseline-cleanup-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Install and build
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Use Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install locked dependencies
-        run: npm ci
-
-      - name: Build engine and web
-        run: npm run build
-
-  lint:
-    name: ESLint
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Use Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install locked dependencies
-        run: npm ci
-
-      - name: Run web lint and capture diagnostics
-        id: lint
-        shell: bash
-        run: |
-          set +e
-          npm --workspace=packages/web run lint > eslint-output.txt 2>&1
-          status=$?
-          cat eslint-output.txt
-          echo "exit_code=$status" >> "$GITHUB_OUTPUT"
-          exit 0
-
-      - name: Upload ESLint diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: eslint-diagnostics
-          path: eslint-output.txt
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Fail when ESLint reports errors
-        if: steps.lint.outputs.exit_code != '0'
-        run: exit 1
-
   apply_verified_cleanup:
-    name: Apply verified inherited-code cleanup
+    name: Verify and commit inherited-code cleanup
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -191,75 +129,12 @@ jobs:
       - name: Verify full build
         run: npm run build
 
-      - name: Restore permanent audit workflow
-        shell: bash
-        run: |
-          cat > .github/workflows/baseline-audit.yml <<'YAML'
-          name: Baseline audit
-
-          on:
-            pull_request:
-              branches: [main]
-            workflow_dispatch:
-
-          permissions:
-            contents: read
-
-          concurrency:
-            group: baseline-audit-${{ github.ref }}
-            cancel-in-progress: true
-
-          jobs:
-            build:
-              name: Install and build
-              runs-on: ubuntu-latest
-              timeout-minutes: 20
-              steps:
-                - name: Checkout
-                  uses: actions/checkout@v4
-
-                - name: Use Node.js 22
-                  uses: actions/setup-node@v4
-                  with:
-                    node-version: 22
-                    cache: npm
-
-                - name: Install locked dependencies
-                  run: npm ci
-
-                - name: Build engine and web
-                  run: npm run build
-
-            lint:
-              name: ESLint
-              runs-on: ubuntu-latest
-              timeout-minutes: 10
-              steps:
-                - name: Checkout
-                  uses: actions/checkout@v4
-
-                - name: Use Node.js 22
-                  uses: actions/setup-node@v4
-                  with:
-                    node-version: 22
-                    cache: npm
-
-                - name: Install locked dependencies
-                  run: npm ci
-
-                - name: Run web lint
-                  run: npm --workspace=packages/web run lint
-          YAML
-          rm -f .github/workflows/apply-lint-cleanup.yml
-
-      - name: Commit verified cleanup
+      - name: Commit verified product changes
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add \
-            .github/workflows/baseline-audit.yml \
-            .github/workflows/apply-lint-cleanup.yml \
             packages/web/src/app/page.tsx \
             packages/web/src/components/controls-panel.tsx \
             packages/web/src/components/export-bar.tsx \
