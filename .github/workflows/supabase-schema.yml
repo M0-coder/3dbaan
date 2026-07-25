@@ -70,8 +70,19 @@ jobs:
           $$;
           SQL
 
-      - name: Apply migration
-        run: psql --set=ON_ERROR_STOP=1 --file supabase/migrations/202607250001_cloud_accounts.sql
+      - name: Apply migrations in order
+        shell: bash
+        run: |
+          shopt -s nullglob
+          migrations=(supabase/migrations/*.sql)
+          if [ "${#migrations[@]}" -eq 0 ]; then
+            echo "No Supabase migrations found."
+            exit 1
+          fi
+          for migration in "${migrations[@]}"; do
+            echo "Applying ${migration}"
+            psql --set=ON_ERROR_STOP=1 --file "${migration}"
+          done
 
       - name: Verify ownership and revision semantics
         shell: bash
@@ -114,6 +125,13 @@ jobs:
               'EXECUTE'
             ) then
               raise exception 'authenticated role cannot execute save_project';
+            end if;
+
+            if has_function_privilege('anon', 'public.handle_new_user()', 'EXECUTE')
+               or has_function_privilege('authenticated', 'public.handle_new_user()', 'EXECUTE')
+               or has_function_privilege('anon', 'public.capture_project_version()', 'EXECUTE')
+               or has_function_privilege('authenticated', 'public.capture_project_version()', 'EXECUTE') then
+              raise exception 'internal trigger functions remain externally executable';
             end if;
           end
           $$;
