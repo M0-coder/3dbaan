@@ -186,7 +186,7 @@ function DownloadCapture({
       if (lightOrbGroup) lightOrbGroup.visible = true;
       if (bgPlane) bgPlane.visible = true;
     });
-  }, [gl, scene, camera, registerCapture, shadowRef, bgPlaneRef]);
+  }, [gl, scene, camera, registerCapture, shadowRef, lightOrbRef, bgPlaneRef]);
 
   return null;
 }

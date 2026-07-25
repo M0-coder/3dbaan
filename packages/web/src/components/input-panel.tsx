@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { GeneratedPreviewImage } from "@/components/generated-preview-image";
 import {
   Tooltip,
   TooltipTrigger,
@@ -198,7 +199,7 @@ export function InputPanel({
               {uploadedFileName ? (
                 <div className="space-y-3">
                   {previewUrl && (
-                    <img
+                    <GeneratedPreviewImage
                       src={previewUrl}
                       alt={uploadedFileName}
                       className="rounded-lg border border-white/[0.06] bg-white p-4 aspect-square w-full object-contain block"

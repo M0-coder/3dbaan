@@ -15,6 +15,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { GeneratedPreviewImage } from "@/components/generated-preview-image";
 import { Switch } from "@/components/ui/switch";
 import {
   Collapsible,
@@ -609,7 +610,13 @@ function TexturePresetPicker({
                 }}
                 className={`h-10 w-10 rounded-full overflow-hidden border border-white/10 transition-all hover:scale-110 ${isActive ? "ring-2 ring-primary" : ""} ${!previewUrl ? "bg-muted animate-pulse" : ""}`}
               >
-                {previewUrl && <img src={previewUrl} alt={preset.name} className="h-full w-full object-cover" />}
+                {previewUrl && (
+                  <GeneratedPreviewImage
+                    src={previewUrl}
+                    alt={preset.name}
+                    className="h-full w-full object-cover"
+                  />
+                )}
               </button>
             </TooltipTrigger>
             <TooltipContent side="top">{preset.name}</TooltipContent>
