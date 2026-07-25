@@ -14,7 +14,6 @@ import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { Settings2, CodeXml, MessageCircle, Download } from "lucide-react";
 import { defaultLightSettings, type LightSettings, type Export3DFormat } from "@/components/svg-to-3d-canvas";
-import { AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -431,7 +430,6 @@ export default function Home() {
       {/* Export modal */}
       <ExportModal
         open={exportOpen}
-        onClose={() => {}}
         canvasRef={canvasRef}
         captureFn={captureFnRef}
         animate={animate}

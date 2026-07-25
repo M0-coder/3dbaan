@@ -156,7 +156,7 @@ function createDefaultGrid(): boolean[][] {
 }
 
 export function PixelEditor({ onSvgChange }: PixelEditorProps) {
-  const [gridSize, setGridSize] = useState(16);
+  const [gridSize] = useState(16);
   const [pixels, setPixels] = useState<boolean[][]>(() => createDefaultGrid());
   const [tool, setTool] = useState<"draw" | "erase">("draw");
   const [isDrawing, setIsDrawing] = useState(false);

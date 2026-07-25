@@ -18,7 +18,7 @@ import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { OBJExporter } from "three/examples/jsm/exporters/OBJExporter.js";
 import { PLYExporter } from "three/examples/jsm/exporters/PLYExporter.js";
 
-import { SVG3D, materialPresets } from "3dsvg";
+import { SVG3D } from "3dsvg";
 import type { AnimationType, MaterialSettings } from "3dsvg";
 
 import { type TextureSettings } from "@/lib/types";
@@ -361,7 +361,7 @@ export function SVGTo3DCanvas({
   const shadowRef = useRef<THREE.Group>(null);
   const lightOrbRef = useRef<THREE.Group>(null);
   const bgPlaneRef = useRef<THREE.Mesh>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [, setIsLoading] = useState(false);
 
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [showLoader, setShowLoader] = useState(false);

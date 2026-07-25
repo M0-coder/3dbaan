@@ -51,12 +51,6 @@ const tabs = [
   { value: "file", icon: FileUp, label: "Upload File" },
 ];
 
-const contentVariants = {
-  enter: { opacity: 0, x: -8 },
-  active: { opacity: 1, x: 0, transition: { duration: 0.15 } },
-  exit: { opacity: 0, x: -8, transition: { duration: 0.1 } },
-};
-
 export function InputPanel({
   inputTab,
   onInputTabChange,
