@@ -43,6 +43,9 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Apply exact reviewed React 19 fixes
+        run: python .audit/apply-react19-lint-fixes.py
+
       - name: Capture production dependency audit
         shell: bash
         run: |
@@ -88,16 +91,22 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Commit verified lockfile update
+      - name: Commit verified dependency and React fixes
         shell: bash
         run: |
-          if git diff --quiet -- package-lock.json; then
-            echo "Lockfile already synchronized."
-            exit 0
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
+          git add \
+            package-lock.json \
+            packages/web/src/components/controls-panel.tsx \
+            packages/web/src/components/export-bar.tsx \
+            packages/web/src/components/freedback/index.tsx \
+            packages/web/src/components/input-panel.tsx \
+            packages/web/src/components/text-input.tsx
           git diff --cached --check
-          git commit -m "fix: refresh dependencies for security advisories"
+          if git diff --cached --quiet; then
+            echo "Verified files already synchronized."
+            exit 0
+          fi
+          git commit -m "fix: satisfy React 19 safety rules"
           git push origin HEAD:chore/security-performance-baseline
