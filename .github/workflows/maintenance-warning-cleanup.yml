@@ -1,8 +1,8 @@
 name: Scoped warning cleanup
 
 on:
-  pull_request_target:
-    types: [ready_for_review, reopened]
+  pull_request:
+    types: [reopened]
 
 permissions:
   contents: write
