@@ -1,0 +1,52 @@
+name: Quality baseline
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    name: Measure build and dependency risk
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Build engine and web
+        run: npm run build
+
+      - name: Collect build metrics
+        run: node scripts/collect-build-metrics.mjs
+
+      - name: Audit production dependencies
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          npm audit --omit=dev --json > artifacts/npm-audit-production.json || true
+          node scripts/summarize-npm-audit.mjs
+
+      - name: Upload baseline evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-baseline-evidence
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
