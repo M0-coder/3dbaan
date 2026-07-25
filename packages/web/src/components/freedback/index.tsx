@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Check, MessageCircleMore } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -136,24 +136,19 @@ export function Freedback({
   // -----------------------------
   // State management
   // -----------------------------
-  const [isOpen, setIsOpen] = useState(false);
-
-  // Sync external open prop to internal state
-  useEffect(() => {
-    if (open !== undefined) setIsOpen(open);
-  }, [open]);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const isOpen = open ?? uncontrolledOpen;
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (open === undefined) {
+      setUncontrolledOpen(nextOpen);
+    }
+    onOpenChange?.(nextOpen);
+  };
   const [step, setStep] = useState<Step>(1);
   const [sentiment, setSentiment] = useState<Sentiment | null>(null);
   const [message, setMessage] = useState('');
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Sync external open state
-  useEffect(() => {
-    if (open !== undefined) {
-      setIsOpen(open);
-    }
-  }, [open]);
 
   // -----------------------------
   // Handle feedback submission
@@ -223,8 +218,7 @@ export function Freedback({
                 setSentiment(null);
                 setMessage('');
                 setEmail('');
-                setIsOpen(true);
-                onOpenChange?.(true);
+                handleOpenChange(true);
               }}
               variant="outline"
               className="group inline-flex items-center justify-center cursor-pointer"
@@ -235,7 +229,7 @@ export function Freedback({
             </Button>
           )}
 
-          <Dialog open={isOpen} onOpenChange={(v) => { setIsOpen(v); onOpenChange?.(v); }}>
+          <Dialog open={isOpen} onOpenChange={handleOpenChange}>
             <DialogTitle className="sr-only">{title}</DialogTitle>
             <DialogContent className="sm:max-w-[425px] p-5 pb-1 bg-card/70 backdrop-blur-xl border-white/[0.06] shadow-[0_8px_32px_oklch(0_0_0/0.4)]">
               {step !== 'success' ? (

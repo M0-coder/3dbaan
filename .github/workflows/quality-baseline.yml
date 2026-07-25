@@ -1,0 +1,64 @@
+name: Quality gates
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-gates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, budgets and dependency policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Build engine and web
+        run: npm run build
+
+      - name: Collect build metrics
+        run: node scripts/collect-build-metrics.mjs
+
+      - name: Enforce build size budgets
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/verify-build-budgets.mjs | tee artifacts/build-budget-report.json
+
+      - name: Capture production dependency audit
+        shell: bash
+        run: |
+          npm audit --omit=dev --json > artifacts/npm-audit-production.json || true
+          node scripts/summarize-npm-audit.mjs
+
+      - name: Enforce reviewed advisory policy
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/verify-npm-audit-policy.mjs | tee artifacts/security-policy-report.json
+
+      - name: Upload quality evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-gate-evidence
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7

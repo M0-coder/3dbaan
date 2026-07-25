@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "e4be24a74bb0a95d7c2479216c5c0403ed6d6f80",
+  "budgets": [
+    {
+      "name": "Engine JavaScript total",
+      "metric": "engine.javascript.totalBytes",
+      "maxBytes": 95000
+    },
+    {
+      "name": "Engine largest JavaScript file",
+      "metric": "engine.javascript.largest.bytes",
+      "maxBytes": 45000
+    },
+    {
+      "name": "Web JavaScript total",
+      "metric": "web.javascript.totalBytes",
+      "maxBytes": 2350000
+    },
+    {
+      "name": "Web largest JavaScript chunk",
+      "metric": "web.javascript.largest.bytes",
+      "maxBytes": 1300000
+    },
+    {
+      "name": "Web CSS total",
+      "metric": "web.css.totalBytes",
+      "maxBytes": 65000
+    },
+    {
+      "name": "Web media total",
+      "metric": "web.media.totalBytes",
+      "maxBytes": 500000
+    },
+    {
+      "name": "Web all static assets",
+      "metric": "web.allStatic.totalBytes",
+      "maxBytes": 2900000
+    }
+  ]
+}

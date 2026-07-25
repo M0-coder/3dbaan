@@ -106,29 +106,40 @@ export function TextInput({ onSvgChange, onTextChange, onFontChange, initialText
   const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(initialText ?? "3DSVG");
   const [fontName, setFontName] = useState(initialFont ?? "Rubik Mono One");
-  const [loadedFont, setLoadedFont] = useState<opentype.Font | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [fontState, setFontState] = useState<{
+    name: string;
+    font: opentype.Font | null;
+    loading: boolean;
+  }>({ name: "", font: null, loading: true });
+  const loadedFont = fontState.name === fontName ? fontState.font : null;
+  const loading = fontState.name !== fontName || fontState.loading;
 
   useEffect(() => {
     const fontDef = FONTS.find((f) => f.name === fontName);
     if (!fontDef) return;
-    // Check cache synchronously first — no loading flash if already preloaded
+
+    let cancelled = false;
     const cached = fontCache.get(fontDef.name);
-    if (cached) {
-      setLoadedFont(cached);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    loadFont(fontDef.name, fontDef.url)
+    const fontPromise = cached
+      ? Promise.resolve(cached)
+      : loadFont(fontDef.name, fontDef.url);
+
+    fontPromise
       .then((font) => {
-        setLoadedFont(font);
-        setLoading(false);
+        if (!cancelled) {
+          setFontState({ name: fontDef.name, font, loading: false });
+        }
       })
       .catch((err) => {
         console.error("Font load failed:", err);
-        setLoading(false);
+        if (!cancelled) {
+          setFontState({ name: fontDef.name, font: null, loading: false });
+        }
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [fontName]);
 
   useEffect(() => {
