@@ -1,0 +1,72 @@
+name: Apply local project foundation
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apply-local-projects-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    name: Verify and apply local project support
+    if: >-
+      github.event.pull_request.number == 11 &&
+      github.event.pull_request.head.ref == 'feat/commercial-foundation' &&
+      github.event.pull_request.user.login == 'morimilpabfelon-cell'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/commercial-foundation
+          fetch-depth: 0
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Apply exact reviewed project integration
+        run: python .audit/apply-local-project-foundation.py
+
+      - name: Run ESLint
+        run: npm --workspace=packages/web run lint -- --max-warnings=0
+
+      - name: Build engine and web
+        run: npm run build
+
+      - name: Enforce quality gates
+        shell: bash
+        run: |
+          node scripts/collect-build-metrics.mjs
+          node scripts/verify-build-budgets.mjs
+          npm audit --omit=dev --json > artifacts/npm-audit-production.json || true
+          node scripts/summarize-npm-audit.mjs
+          node scripts/verify-npm-audit-policy.mjs
+
+      - name: Commit verified editor integration
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            packages/web/src/app/page.tsx \
+            packages/web/src/components/input-panel.tsx \
+            packages/web/src/components/pixel-editor.tsx
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo "Local project integration already synchronized."
+            exit 0
+          fi
+          git commit -m "feat: connect local project management"
+          git push origin HEAD:feat/commercial-foundation
