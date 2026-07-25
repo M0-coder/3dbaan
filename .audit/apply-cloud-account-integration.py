@@ -70,6 +70,24 @@ replace_or_confirm(
 
 replace_or_confirm(
     "packages/web/src/components/project-dialog.tsx",
+    '''  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const refreshProjects = () => setProjects(listLocalProjects());''',
+    '''  const fileInputRef = useRef<HTMLInputElement>(null);
+  const accountUserId = account.user?.id ?? null;
+
+  useEffect(() => {
+    const frameId = requestAnimationFrame(() => {
+      setActiveCloudRevision(null);
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [accountUserId]);
+
+  const refreshProjects = () => setProjects(listLocalProjects());''',
+)
+
+replace_or_confirm(
+    "packages/web/src/components/project-dialog.tsx",
     '''  const handleSave = (saveAsCopy = false) => {
     try {
       const saved = saveLocalProject(
