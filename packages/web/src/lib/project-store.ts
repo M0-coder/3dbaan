@@ -69,6 +69,14 @@ function writeStoredProjects(projects: ProjectDocument[]): void {
   }
 }
 
+function assertProjectCapacity(projects: ProjectDocument[]): void {
+  if (projects.length >= MAX_PROJECTS) {
+    throw new ProjectStorageError(
+      `This browser already contains the maximum of ${MAX_PROJECTS} projects. Export or delete one before creating another.`,
+    );
+  }
+}
+
 export function listLocalProjects(): ProjectDocument[] {
   return readStoredProjects();
 }
@@ -82,6 +90,9 @@ export function saveLocalProject(
   const existing = existingId
     ? projects.find((project) => project.id === existingId)
     : undefined;
+
+  if (!existing) assertProjectCapacity(projects);
+
   const project = createProjectDocument(name, editor, existing);
   const serialized = serializeProjectDocument(project);
 
@@ -92,8 +103,7 @@ export function saveLocalProject(
   }
 
   const withoutCurrent = projects.filter((entry) => entry.id !== project.id);
-  const nextProjects = sortProjects([project, ...withoutCurrent]).slice(0, MAX_PROJECTS);
-  writeStoredProjects(nextProjects);
+  writeStoredProjects([project, ...withoutCurrent]);
   return project;
 }
 
@@ -102,21 +112,22 @@ export function deleteLocalProject(projectId: string): void {
 }
 
 export function importLocalProject(serialized: string): ProjectDocument {
-  const imported = parseProjectDocument(serialized);
-  const projects = readStoredProjects();
-  const conflicts = projects.some((project) => project.id === imported.id);
-  const project = conflicts
-    ? createProjectDocument(`${imported.name} copy`, imported.editor)
-    : imported;
-  const projectSize = byteLength(serializeProjectDocument(project));
-
-  if (projectSize > MAX_PROJECT_BYTES) {
+  if (byteLength(serialized) > MAX_PROJECT_BYTES) {
     throw new ProjectStorageError(
       "This project is too large to import into browser storage.",
     );
   }
 
-  writeStoredProjects(sortProjects([project, ...projects]).slice(0, MAX_PROJECTS));
+  const projects = readStoredProjects();
+  assertProjectCapacity(projects);
+
+  const imported = parseProjectDocument(serialized);
+  const conflicts = projects.some((project) => project.id === imported.id);
+  const project = conflicts
+    ? createProjectDocument(`${imported.name} copy`, imported.editor)
+    : imported;
+
+  writeStoredProjects([project, ...projects]);
   return project;
 }
 
