@@ -1,4 +1,4 @@
-name: Quality baseline
+name: Quality gates
 
 on:
   pull_request:
@@ -9,12 +9,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: quality-baseline-${{ github.ref }}
+  group: quality-gates-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  measure:
-    name: Measure build and dependency risk
+  verify:
+    name: Build, budgets and dependency policy
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -36,17 +36,29 @@ jobs:
       - name: Collect build metrics
         run: node scripts/collect-build-metrics.mjs
 
-      - name: Audit production dependencies
+      - name: Enforce build size budgets
         shell: bash
         run: |
-          mkdir -p artifacts
+          set -o pipefail
+          node scripts/verify-build-budgets.mjs | tee artifacts/build-budget-report.json
+
+      - name: Capture production dependency audit
+        shell: bash
+        run: |
           npm audit --omit=dev --json > artifacts/npm-audit-production.json || true
           node scripts/summarize-npm-audit.mjs
 
-      - name: Upload baseline evidence
+      - name: Enforce reviewed advisory policy
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/verify-npm-audit-policy.mjs | tee artifacts/security-policy-report.json
+
+      - name: Upload quality evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: quality-baseline-evidence
+          name: quality-gate-evidence
           path: artifacts/
           if-no-files-found: error
           retention-days: 7
