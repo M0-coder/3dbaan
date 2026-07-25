@@ -69,6 +69,13 @@ for (const advisory of advisories.values()) {
     });
     continue;
   }
+  if (exception.severity !== advisory.severity) {
+    violations.push({
+      ...advisory,
+      reason: `Exception severity mismatch: expected ${exception.severity}.`,
+    });
+    continue;
+  }
 
   accepted.push({ ...advisory, expiresOn: exception.expiresOn });
 }
