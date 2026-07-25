@@ -4,10 +4,10 @@ Project context for Claude Code.
 
 ## Overview
 
-3dsvg is a monorepo with two packages:
+3dbaan is a monorepo with two packages:
 
-- **`packages/engine`** — `<SVG3D>` React component published to npm as `3dsvg`
-- **`packages/web`** — Next.js visual editor at 3dsvg.design
+- **`packages/engine`** — `<SVG3D>` React component retained under the legacy npm name `3dsvg` for embed compatibility
+- **`packages/web`** — 3dbaan Next.js visual editor; production origin is configured with `NEXT_PUBLIC_SITE_URL`
 
 The web editor renders the engine's `<SVG3D>` component directly — what you see in the editor is exactly what you get with the embed.
 

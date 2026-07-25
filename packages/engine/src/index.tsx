@@ -3,7 +3,7 @@
  * SVG3D — Public API
  * =============================================================================
  *
- * Entry point for the 3dsvg engine. Resolves text-to-SVG via Google Fonts,
+ * Entry point for the legacy engine package used by 3dbaan. Resolves text-to-SVG via Google Fonts,
  * merges material presets with user overrides, and lazy-loads the Three.js
  * scene so the bundle stays lean for server-side rendering.
  *

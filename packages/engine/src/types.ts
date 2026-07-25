@@ -3,7 +3,7 @@
  * Types
  * =============================================================================
  *
- * Public type definitions for the 3dsvg engine. SVG3DProps is the single
+ * Public type definitions for the legacy engine package used by 3dbaan. SVG3DProps is the single
  * prop interface for the <SVG3D> component — content, shape, material,
  * camera, lighting, animation, and interaction.
  *
