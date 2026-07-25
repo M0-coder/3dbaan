@@ -1,0 +1,40 @@
+name: Commercial infrastructure inventory
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commercial-inventory-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inventory:
+    name: Inventory deployment and commercial services
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate commercial infrastructure inventory
+        run: node scripts/inventory-commercial-infrastructure.mjs
+
+      - name: Upload inventory evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: commercial-infrastructure-inventory
+          path: |
+            artifacts/commercial-infrastructure-inventory.json
+            artifacts/commercial-infrastructure-inventory.md
+          if-no-files-found: error
+          retention-days: 7
