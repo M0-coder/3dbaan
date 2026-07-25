@@ -1,0 +1,69 @@
+name: Apply security baseline
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apply-security-baseline-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update lockfile and verify security baseline
+    if: >-
+      github.event.pull_request.number == 9 &&
+      github.event.pull_request.head.ref == 'chore/security-performance-baseline' &&
+      github.event.pull_request.user.login == 'morimilpabfelon-cell'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source branch
+        uses: actions/checkout@v4
+        with:
+          ref: chore/security-performance-baseline
+          fetch-depth: 0
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Refresh compatible lockfile dependencies
+        shell: bash
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm audit fix --package-lock-only --omit=dev --ignore-scripts
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Reject high or critical production vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Run ESLint
+        run: npm --workspace=packages/web run lint -- --max-warnings=0
+
+      - name: Build engine and web
+        run: npm run build
+
+      - name: Collect post-update metrics
+        run: node scripts/collect-build-metrics.mjs
+
+      - name: Commit verified lockfile update
+        shell: bash
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "Lockfile already synchronized."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git diff --cached --check
+          git commit -m "fix: refresh dependencies for security advisories"
+          git push origin HEAD:chore/security-performance-baseline
