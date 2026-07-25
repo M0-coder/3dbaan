@@ -58,6 +58,19 @@ const animationTypes = new Set<AnimationType>([
   "spinFloat",
   "swing",
 ]);
+const materialPresets = new Set<MaterialSettings["preset"]>([
+  "default",
+  "plastic",
+  "metal",
+  "glass",
+  "rubber",
+  "chrome",
+  "gold",
+  "clay",
+  "emissive",
+  "holographic",
+]);
+const hexColorPattern = /^#[0-9a-f]{6}$/i;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -67,25 +80,46 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
+function isNumberBetween(value: unknown, minimum: number, maximum: number): value is number {
+  return isFiniteNumber(value) && value >= minimum && value <= maximum;
+}
+
 function isIsoDate(value: unknown): value is string {
   return typeof value === "string" && !Number.isNaN(Date.parse(value));
 }
 
 function isTextureSettings(value: unknown): value is TextureSettings {
   if (!isRecord(value)) return false;
-  return ["offsetX", "offsetY", "repeatX", "repeatY", "rotation"].every((key) =>
-    isFiniteNumber(value[key]),
+  return (
+    isNumberBetween(value.offsetX, -2, 2) &&
+    isNumberBetween(value.offsetY, -2, 2) &&
+    isNumberBetween(value.repeatX, 0.1, 5) &&
+    isNumberBetween(value.repeatY, 0.1, 5) &&
+    isNumberBetween(value.rotation, -Math.PI, Math.PI)
+  );
+}
+
+function isMaterialSettings(value: unknown): value is MaterialSettings {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.preset === "string" &&
+    materialPresets.has(value.preset as MaterialSettings["preset"]) &&
+    isNumberBetween(value.metalness, 0, 1) &&
+    isNumberBetween(value.roughness, 0, 1) &&
+    isNumberBetween(value.opacity, 0, 1) &&
+    typeof value.transparent === "boolean" &&
+    typeof value.wireframe === "boolean"
   );
 }
 
 function isLightSettings(value: unknown): value is LightSettings {
   if (!isRecord(value)) return false;
   return (
-    isFiniteNumber(value.keyX) &&
-    isFiniteNumber(value.keyY) &&
-    isFiniteNumber(value.keyZ) &&
-    isFiniteNumber(value.keyIntensity) &&
-    isFiniteNumber(value.ambientIntensity) &&
+    isNumberBetween(value.keyX, -10, 10) &&
+    isNumberBetween(value.keyY, -10, 10) &&
+    isNumberBetween(value.keyZ, -10, 10) &&
+    isNumberBetween(value.keyIntensity, 0, 5) &&
+    isNumberBetween(value.ambientIntensity, 0, 2) &&
     typeof value.shadowEnabled === "boolean"
   );
 }
@@ -111,27 +145,27 @@ function isProjectEditorState(value: unknown): value is ProjectEditorState {
     "pixelSvg",
     "textSvg",
     "lastActiveSvg",
-    "color",
-    "bgColor",
     "currentText",
     "currentFont",
   ];
-  const numberFields = [
-    "depth",
-    "smoothness",
-    "orbitStrength",
-    "resetDelay",
-    "rotationX",
-    "rotationY",
-    "zoom",
-    "animateSpeed",
-  ];
-  const booleanFields = ["cursorOrbit", "resetOnIdle", "animateReverse"];
 
   return (
     stringFields.every((key) => typeof value[key] === "string") &&
-    numberFields.every((key) => isFiniteNumber(value[key])) &&
-    booleanFields.every((key) => typeof value[key] === "boolean") &&
+    typeof value.color === "string" &&
+    hexColorPattern.test(value.color) &&
+    typeof value.bgColor === "string" &&
+    hexColorPattern.test(value.bgColor) &&
+    isNumberBetween(value.depth, 0.5, 10) &&
+    isNumberBetween(value.smoothness, 0, 1) &&
+    isNumberBetween(value.orbitStrength, 0.01, 0.5) &&
+    isNumberBetween(value.resetDelay, 0.5, 10) &&
+    isNumberBetween(value.rotationX, -Math.PI * 2, Math.PI * 2) &&
+    isNumberBetween(value.rotationY, -Math.PI * 2, Math.PI * 2) &&
+    isNumberBetween(value.zoom, 2, 20) &&
+    isNumberBetween(value.animateSpeed, 0.1, 5) &&
+    typeof value.cursorOrbit === "boolean" &&
+    typeof value.resetOnIdle === "boolean" &&
+    typeof value.animateReverse === "boolean" &&
     typeof value.inputTab === "string" &&
     inputTabs.has(value.inputTab as ProjectInputTab) &&
     typeof value.animate === "string" &&
@@ -139,7 +173,7 @@ function isProjectEditorState(value: unknown): value is ProjectEditorState {
     (value.textureUrl === null || typeof value.textureUrl === "string") &&
     (value.pixelGrid === null || isPixelGrid(value.pixelGrid)) &&
     isTextureSettings(value.textureSettings) &&
-    isRecord(value.materialSettings) &&
+    isMaterialSettings(value.materialSettings) &&
     isLightSettings(value.lightSettings)
   );
 }
@@ -151,8 +185,10 @@ export function isProjectDocument(value: unknown): value is ProjectDocument {
     value.schemaVersion === PROJECT_SCHEMA_VERSION &&
     typeof value.id === "string" &&
     value.id.length > 0 &&
+    value.id.length <= 200 &&
     typeof value.name === "string" &&
     value.name.trim().length > 0 &&
+    value.name.length <= 80 &&
     isIsoDate(value.createdAt) &&
     isIsoDate(value.updatedAt) &&
     isProjectEditorState(value.editor)
