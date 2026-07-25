@@ -112,7 +112,7 @@ export function importLocalProject(serialized: string): ProjectDocument {
 
   if (projectSize > MAX_PROJECT_BYTES) {
     throw new ProjectStorageError(
-      "This project is too large for browser storage. You can still open it without saving a local copy.",
+      "This project is too large to import into browser storage.",
     );
   }
 
