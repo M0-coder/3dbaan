@@ -34,10 +34,31 @@ jobs:
           cache: npm
 
       - name: Refresh compatible lockfile dependencies
+        id: refresh
+        continue-on-error: true
         shell: bash
         run: |
-          npm install --package-lock-only --ignore-scripts
-          npm audit fix --package-lock-only --omit=dev --ignore-scripts
+          mkdir -p artifacts
+          set -o pipefail
+          {
+            echo "=== npm install --package-lock-only ==="
+            npm install --package-lock-only --ignore-scripts
+            echo "=== npm audit fix --package-lock-only --omit=dev ==="
+            npm audit fix --package-lock-only --omit=dev --ignore-scripts
+          } 2>&1 | tee artifacts/lock-refresh.log
+
+      - name: Upload dependency resolver diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-resolver-diagnostics
+          path: artifacts/lock-refresh.log
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Fail when dependency refresh fails
+        if: steps.refresh.outcome != 'success'
+        run: exit 1
 
       - name: Install locked dependencies
         run: npm ci
