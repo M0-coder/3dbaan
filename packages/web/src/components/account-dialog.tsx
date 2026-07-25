@@ -97,7 +97,7 @@ export function AccountDialog() {
     setStatus("");
     try {
       const { error } = await client.auth.resetPasswordForEmail(normalizedEmail, {
-        redirectTo: `${window.location.origin}/auth/update-password`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/auth/update-password`,
       });
       if (error) throw error;
       setStatus("Password recovery instructions were sent if the account exists.");

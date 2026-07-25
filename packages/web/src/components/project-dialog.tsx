@@ -38,7 +38,6 @@ import {
   importLocalProject,
   listLocalProjects,
   ProjectStorageError,
-  saveLocalProject,
   storeLocalProjectDocument,
 } from "@/lib/project-store";
 
@@ -74,13 +73,13 @@ export function ProjectDialog({
 
   const refreshProjects = () => setProjects(listLocalProjects());
 
-  const reportError = (error: unknown) => {
+  const reportError = useCallback((error: unknown) => {
     const message =
       error instanceof ProjectStorageError || error instanceof Error
         ? error.message
         : "The project operation failed.";
     setStatus(message);
-  };
+  }, []);
 
   const refreshCloudProjects = useCallback(async () => {
     if (!account.user) {
@@ -96,7 +95,7 @@ export function ProjectDialog({
     } finally {
       setCloudBusy(false);
     }
-  }, [account.user]);
+  }, [account.user, reportError]);
 
   useEffect(() => {
     if (!open) return;
@@ -115,11 +114,13 @@ export function ProjectDialog({
 
   const handleSave = (saveAsCopy = false) => {
     try {
-      const saved = saveLocalProject(
+      const existing = saveAsCopy ? undefined : findActiveDocument();
+      const saved = createProjectDocument(
         projectName,
         currentState,
-        saveAsCopy ? undefined : activeProjectId ?? undefined,
+        existing ? { id: existing.id, createdAt: existing.createdAt } : undefined,
       );
+      storeLocalProjectDocument(saved);
       setActiveProjectId(saved.id);
       setProjectName(saved.name);
       const cloudMatch = cloudProjects.find((entry) => entry.project.id === saved.id);

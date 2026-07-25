@@ -28,6 +28,7 @@ import { DownloadDialog } from "@/components/download-dialog";
 import { Freedback } from "@/components/freedback";
 import { GitHubStarBadge } from "@/components/github-star-badge";
 import { ProjectDialog } from "@/components/project-dialog";
+import { AccountDialog } from "@/components/account-dialog";
 import {
   defaultTextureSettings,
   defaultMaterialSettings,
@@ -348,6 +349,7 @@ export default function Home() {
 
       {/* Top-right: embed + gear buttons */}
       <div className={`pointer-events-auto absolute top-5 right-5 flex gap-2 ${topPanel === "settings" ? "z-[60]" : "z-[8]"}`}>
+        <AccountDialog />
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
