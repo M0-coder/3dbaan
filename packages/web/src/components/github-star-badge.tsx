@@ -12,8 +12,9 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { REPOSITORY_SLUG } from "@/lib/brand";
 
-const REPO = "renatoworks/3dsvg";
+const REPO = REPOSITORY_SLUG;
 
 export function GitHubStarBadge() {
   const [stars, setStars] = useState<number | null>(null);

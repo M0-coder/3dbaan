@@ -33,6 +33,7 @@ import {
   type TextureSettings,
   type MaterialSettings,
 } from "@/lib/types";
+import { DEFAULT_EXPORT_BASENAME, PRODUCT_DEMO_TEXT } from "@/lib/brand";
 
 const SVGTo3DCanvas = dynamic(
   () =>
@@ -78,7 +79,7 @@ export default function Home() {
   const [animateSpeed, setAnimateSpeed] = useState(1);
   const [animateReverse, setAnimateReverse] = useState(false);
   const [lightSettings, setLightSettings] = useState<LightSettings>(defaultLightSettings);
-  const [currentText, setCurrentText] = useState("3DSVG");
+  const [currentText, setCurrentText] = useState(PRODUCT_DEMO_TEXT);
   const [currentFont, setCurrentFont] = useState("Rubik Mono One");
   const [embedOpen, setEmbedOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
@@ -102,7 +103,11 @@ export default function Home() {
   }, []);
 
   const handle3DExport = useCallback((format: Export3DFormat) => {
-    const base = inputTab === "text" && currentText ? currentText.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "3dsvg" : "3dsvg";
+    const base =
+      inputTab === "text" && currentText
+        ? currentText.replace(/[^a-z0-9]+/gi, "-").toLowerCase() ||
+          DEFAULT_EXPORT_BASENAME
+        : DEFAULT_EXPORT_BASENAME;
     export3DFnRef.current?.(format, base);
   }, [inputTab, currentText]);
 
