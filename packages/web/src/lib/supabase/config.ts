@@ -3,6 +3,10 @@ export interface SupabasePublicConfig {
   publishableKey: string;
 }
 
+const VERCEL_SUPABASE_URL = "https://kectdnyvbjbiaqgsthxg.supabase.co";
+const VERCEL_SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_NlaKFHyx1kxfaJ45cDaeGQ_HoAiejfM";
+
 function normalizeUrl(value: string): string | null {
   try {
     const url = new URL(value);
@@ -14,9 +18,20 @@ function normalizeUrl(value: string): string | null {
   }
 }
 
+function isVercelDeployment(): boolean {
+  const environment = process.env.NEXT_PUBLIC_VERCEL_ENV;
+  return environment === "production" || environment === "preview";
+}
+
 export function getSupabasePublicConfig(): SupabasePublicConfig | null {
-  const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+  const useVercelFallback = isVercelDeployment();
+  const rawUrl =
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
+    (useVercelFallback ? VERCEL_SUPABASE_URL : "");
+  const publishableKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    (useVercelFallback ? VERCEL_SUPABASE_PUBLISHABLE_KEY : "");
+
   if (!rawUrl || !publishableKey) return null;
 
   const url = normalizeUrl(rawUrl);
