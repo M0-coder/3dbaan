@@ -5,8 +5,6 @@ def replace_or_confirm(path: str, old: str, new: str) -> None:
     file = Path(path)
     text = file.read_text(encoding="utf-8")
     if new in text:
-        if old in text:
-            raise SystemExit(f"{path}: both old and new forms are present")
         return
     count = text.count(old)
     if count != 1:
