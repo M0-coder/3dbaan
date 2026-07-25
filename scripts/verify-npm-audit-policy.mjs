@@ -19,7 +19,10 @@ if (minimumRank === undefined) {
 }
 
 const allowed = new Map(
-  (policy.allowedAdvisories ?? []).map((entry) => [entry.id, entry])
+  (policy.allowedAdvisories ?? []).map((entry) => [
+    entry.id.toUpperCase(),
+    { ...entry, id: entry.id.toUpperCase() },
+  ])
 );
 const advisories = new Map();
 
