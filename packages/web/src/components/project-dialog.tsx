@@ -119,8 +119,8 @@ export function ProjectDialog({
       const imported = importLocalProject(await file.text());
       setActiveProjectId(imported.id);
       setProjectName(imported.name);
-      refreshProjects();
-      setStatus(`Imported “${imported.name}”.`);
+      onLoad(imported.editor);
+      onOpenChange(false);
     } catch (error) {
       reportError(error);
     }
