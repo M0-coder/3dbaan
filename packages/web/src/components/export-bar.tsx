@@ -13,13 +13,9 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { track } from "@vercel/analytics";
 import {
-  Image,
-  Video,
   Download,
   Square,
   Repeat,
-  X,
-  Settings2,
   Trash2,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -39,11 +35,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { VideoTrimmer } from "@/components/video-trimmer";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 
@@ -140,7 +131,6 @@ function ViewfinderOverlay({ aspectRatio }: { aspectRatio: number }) {
 
 interface ExportModalProps {
   open: boolean;
-  onClose: () => void;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   captureFn: React.RefObject<
     | ((
@@ -158,7 +148,6 @@ interface ExportModalProps {
 
 export function ExportModal({
   open,
-  onClose,
   canvasRef,
   captureFn,
   animate,
@@ -381,19 +370,6 @@ export function ExportModal({
     aspectRatioValue,
   ]);
 
-  const handleClose = useCallback(() => {
-    if (isRecording) stopRecording();
-    exportAbortRef.current = true; // Cancel any in-progress conversion
-    if (videoUrl) {
-      URL.revokeObjectURL(videoUrl);
-      setVideoUrl(null);
-    }
-    if (capturedImage) setCapturedImage(null);
-    setIsExporting(false);
-    setExportStatus("");
-    onClose();
-  }, [isRecording, stopRecording, videoUrl, capturedImage, onClose]);
-
   const cycleSec =
     animate !== "none" ? getCycleDuration(animate, animateSpeed) : null;
 
@@ -538,7 +514,13 @@ export function ExportModal({
                 style={{ objectFit: aspectRatioValue ? "cover" : "contain" }}
                 onClick={() => {
                   const v = videoPreviewRef.current;
-                  if (v) v.paused ? v.play() : v.pause();
+                  if (v) {
+                    if (v.paused) {
+                      void v.play();
+                    } else {
+                      v.pause();
+                    }
+                  }
                 }}
                 autoPlay={typeof window !== "undefined" && window.innerWidth >= 768}
                 muted

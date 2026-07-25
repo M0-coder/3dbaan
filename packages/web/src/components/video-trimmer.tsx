@@ -246,7 +246,6 @@ export function VideoTrimmer({
 
   const leftPx = timeToPx(trimStart);
   const rightPx = timeToPx(trimEnd);
-  const playheadPx = timeToPx(playheadTime);
 
   return (
     <div className="w-full space-y-2">

@@ -43,9 +43,7 @@ import {
   Play,
   MousePointer,
   Sun,
-  Move3d,
   Paintbrush,
-  Pencil,
   RotateCcw,
   X,
   type LucideIcon,
@@ -186,57 +184,6 @@ function Section({
   );
 }
 
-// Commit-based number input — shows prop value, only pushes on blur/Enter
-function CommitNumberInput({
-  value,
-  onCommit,
-  min,
-  max,
-  step,
-  className,
-}: {
-  value: number;
-  onCommit: (v: number) => void;
-  min?: number;
-  max?: number;
-  step?: number;
-  className?: string;
-}) {
-  const [local, setLocal] = useState(String(value));
-  const [focused, setFocused] = useState(false);
-
-  // Sync display when prop changes (from engine) but not while editing
-  useEffect(() => {
-    if (!focused) setLocal(String(value));
-  }, [value, focused]);
-
-  const commit = () => {
-    const parsed = parseFloat(local);
-    if (!isNaN(parsed)) {
-      const clamped = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, parsed));
-      onCommit(clamped);
-      setLocal(String(clamped));
-    } else {
-      setLocal(String(value));
-    }
-  };
-
-  return (
-    <input
-      type="number"
-      value={local}
-      onChange={(e) => setLocal(e.target.value)}
-      onFocus={() => setFocused(true)}
-      onBlur={() => { setFocused(false); commit(); }}
-      onKeyDown={(e) => { if (e.key === "Enter") { (e.target as HTMLInputElement).blur(); } }}
-      min={min}
-      max={max}
-      step={step}
-      className={className ?? "w-16 h-7 rounded-md border border-input bg-background/50 px-2 text-xs font-mono text-center"}
-    />
-  );
-}
-
 // ---------------------------------------------------------------------------
 // ControlsPanel
 // ---------------------------------------------------------------------------
@@ -272,9 +219,7 @@ export function ControlsPanel({
   onResetOnIdleChange,
   resetDelay,
   onResetDelayChange,
-  rotationX,
   onRotationXChange,
-  rotationY,
   onRotationYChange,
   zoom,
   onZoomChange,
