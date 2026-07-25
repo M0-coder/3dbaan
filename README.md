@@ -1,22 +1,25 @@
-# 3dsvg
+# 3dbaan
 
-![3dsvg](.github/assets/demo.png)
+![3dbaan](.github/assets/demo.png)
 
-The easiest way to turn SVGs into interactive 3D.
+Create interactive 3D scenes from SVGs, text, and pixel art, then export them as images, video, 3D models, or reusable React code.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![npm](https://img.shields.io/npm/v/3dsvg)](https://www.npmjs.com/package/3dsvg)
 
 ## Overview
 
-This is a monorepo with two packages:
+**3dbaan** is a monorepo with two packages:
 
 | Package | Description |
 |---------|-------------|
-| [`packages/engine`](packages/engine/) | Embeddable `<SVG3D>` React component — published to npm as [`3dsvg`](https://www.npmjs.com/package/3dsvg) |
-| [`packages/web`](packages/web/) | Visual editor at [3dsvg.design](https://3dsvg.design) — design 3D objects and export as images, video, 3D models, or embed code |
+| [`packages/engine`](packages/engine/) | Embeddable `<SVG3D>` React component. During the controlled migration it remains available under the legacy npm package name [`3dsvg`](https://www.npmjs.com/package/3dsvg). |
+| [`packages/web`](packages/web/) | The 3dbaan visual editor for designing and exporting interactive 3D objects. |
 
-The web editor renders the engine's `<SVG3D>` component directly — what you see in the editor is exactly what you get with the embed.
+The web editor renders the engine's `<SVG3D>` component directly, so the editor preview and generated embed use the same rendering engine.
+
+## Current migration state
+
+The public product identity is **3dbaan**. The internal engine package is still named `3dsvg` to keep existing embed installation instructions functional. Renaming and publishing the engine will be handled as a separate, versioned migration after a valid distribution scope is established.
 
 ## Quick Start
 
@@ -28,7 +31,11 @@ npm run dev:web
 
 Open [http://localhost:3000](http://localhost:3000).
 
+For deployed metadata, set `NEXT_PUBLIC_SITE_URL` to the production origin.
+
 ## Embed
+
+The currently published compatibility package remains:
 
 ```bash
 npm install 3dsvg
@@ -41,60 +48,69 @@ import { SVG3D } from "3dsvg";
 <SVG3D svg="/logo.svg" material="gold" />
 ```
 
-See the full [engine docs](packages/engine/README.md) for all props.
+See the full [engine documentation](packages/engine/README.md) for all props.
 
 ## Web Editor Features
 
-- **4 input methods** — Text (10 Google Fonts), Pixel Editor, SVG Code, File Upload
-- **10 material presets** — Default, Plastic, Metal, Glass, Rubber, Chrome, Gold, Clay, Emissive, Holographic
+- **4 input methods** — Text, Pixel Editor, SVG Code, and File Upload
+- **10 material presets** — Default, Plastic, Metal, Glass, Rubber, Chrome, Gold, Clay, Emissive, and Holographic
 - **7 animations** — Spin, Float, Pulse, Wobble, Swing, Spin+Float, or static
-- **Textures** — 10 procedural presets or upload your own
-- **Configurable lighting** — Key light position/intensity, ambient, shadows
+- **Textures** — Procedural presets or custom uploads
+- **Configurable lighting** — Key light position and intensity, ambient light, and shadows
 - **PNG export** — Transparent or with background, up to 4K resolution
-- **Video export** — 60fps capture with iOS-style trim UI, MP4 (via FFmpeg WASM) or WebM, quality control
-- **3D model export** — Download the scene as GLB (color + materials preserved), STL (3D printing), OBJ, or PLY
-- **Camera mode** — iPhone-style shutter button, aspect ratio picker, viewfinder overlay
-- **Interactive canvas** — Drag rotation with momentum, scroll zoom, cursor-follow orbit
-- **Responsive** — Auto-zooms on narrow/portrait viewports to keep the 3D object visible
-- **Embed code export** — Copy-ready `<SVG3D>` JSX snippet with all props from the current editor state
-- **Drag & drop** — Drop SVG files anywhere on the page to load them
+- **Video export** — 60fps capture, trimming, MP4 conversion through FFmpeg WASM, and WebM
+- **3D model export** — GLB, STL, OBJ, and PLY
+- **Camera mode** — Shutter control, aspect-ratio picker, and viewfinder overlay
+- **Interactive canvas** — Drag rotation, momentum, zoom, and cursor-follow orbit
+- **Embed code export** — Copy-ready `<SVG3D>` JSX generated from the editor state
+- **Drag and drop** — Load SVG files directly into the editor
 
 ## Project Structure
 
-```
-3dsvg/
+```text
+3dbaan/
 ├── packages/
-│   ├── engine/                 # npm package "3dsvg"
+│   ├── engine/                 # legacy npm package name: "3dsvg"
 │   │   └── src/
-│   │       ├── index.tsx       # SVG3D component (public API)
-│   │       ├── scene.tsx       # 3D scene, ExtrudedSVG, Canvas
-│   │       ├── controls.tsx    # Animations, smooth controls
-│   │       ├── materials.ts    # 10 PBR material presets
-│   │       ├── types.ts        # SVG3DProps, defaults
-│   │       └── use-font.ts     # Google Font loading
-│   └── web/                    # Next.js editor app
+│   │       ├── index.tsx       # SVG3D component and public API
+│   │       ├── scene.tsx       # Three.js scene and extruded SVG rendering
+│   │       ├── controls.tsx    # animations and smooth controls
+│   │       ├── materials.ts    # PBR material presets
+│   │       ├── types.ts        # SVG3DProps and defaults
+│   │       └── use-font.ts     # font loading
+│   └── web/                    # Next.js editor application
 │       └── src/
-│           ├── app/            # Pages
-│           ├── components/     # Editor UI, export bar
-│           └── lib/            # Textures, FFmpeg, utilities
+│           ├── app/            # application routes
+│           ├── components/     # editor and export UI
+│           └── lib/            # brand, textures, FFmpeg, and utilities
+├── config/                     # security and performance policies
+├── scripts/                    # deterministic verification scripts
 └── package.json                # npm workspaces root
 ```
+
+## Quality Gates
+
+Every pull request runs:
+
+- locked dependency installation;
+- ESLint with the Next.js 16 and React 19 rules;
+- engine and web builds;
+- bundle-size budgets;
+- production dependency advisory policy.
 
 ## Tech Stack
 
 | Library | Purpose |
 |---------|---------|
-| [Next.js 16](https://nextjs.org/) | App framework (web) |
-| [React Three Fiber](https://docs.pmnd.rs/react-three-fiber) | Declarative Three.js |
+| [Next.js 16](https://nextjs.org/) | Web application framework |
+| [React Three Fiber](https://docs.pmnd.rs/react-three-fiber) | Declarative Three.js rendering |
 | [Three.js](https://threejs.org/) | 3D rendering |
-| [tsup](https://tsup.egoist.dev/) | Engine bundler |
-| [opentype.js](https://opentype.js.org/) | Font to vector paths |
-| [FFmpeg WASM](https://ffmpegwasm.netlify.app/) | Video conversion (web) |
-| [shadcn/ui](https://ui.shadcn.com/) | UI components (web) |
-| [Tailwind CSS v4](https://tailwindcss.com/) | Styling (web) |
+| [tsup](https://tsup.egoist.dev/) | Engine bundling |
+| [opentype.js](https://opentype.js.org/) | Font-to-vector conversion |
+| [FFmpeg WASM](https://ffmpegwasm.netlify.app/) | Browser video conversion |
+| [shadcn/ui](https://ui.shadcn.com/) | UI components |
+| [Tailwind CSS v4](https://tailwindcss.com/) | Styling |
 
-## License
+## License and upstream
 
-MIT — [Renato Costa](https://renato.works)
-
-Made in [Blueberry](https://meetblueberry.com) 🫐
+3dbaan is distributed under the MIT License. It is based on the upstream `renatoworks/3dsvg` project. Original copyright, license text, and source provenance are preserved in [`LICENSE`](LICENSE) and [`UPSTREAM.md`](UPSTREAM.md).
