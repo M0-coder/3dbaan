@@ -1,0 +1,57 @@
+name: Import 3dsvg upstream
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout destination repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch pinned upstream snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init /tmp/3dsvg-upstream
+          git -C /tmp/3dsvg-upstream remote add origin https://github.com/renatoworks/3dsvg.git
+          git -C /tmp/3dsvg-upstream fetch --depth 1 origin 424b26e8e9475936836581228d45f5aa1928e172
+          git -C /tmp/3dsvg-upstream checkout --detach FETCH_HEAD
+
+      - name: Replace bootstrap with upstream source
+        shell: bash
+        run: |
+          set -euo pipefail
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          rsync -a --exclude='.git' /tmp/3dsvg-upstream/ ./
+          cat > UPSTREAM.md <<'EOF'
+          # Upstream provenance
+
+          This repository was initially imported from:
+
+          - Project: `renatoworks/3dsvg`
+          - Source: https://github.com/renatoworks/3dsvg
+          - Imported commit: `424b26e8e9475936836581228d45f5aa1928e172`
+          - Original license: MIT
+          - Original copyright: Copyright (c) 2026 Renato Costa
+
+          The original `LICENSE` file must remain included in copies or substantial portions of the imported software. New proprietary modules may be licensed separately where legally appropriate.
+          EOF
+
+      - name: Commit imported source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit -m "chore: import 3dsvg upstream at 424b26e"
+          git push origin main
