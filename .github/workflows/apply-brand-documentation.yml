@@ -1,0 +1,89 @@
+name: Apply brand documentation
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apply-brand-docs-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    name: Verify and apply 3dbaan documentation
+    if: >-
+      github.event.pull_request.number == 10 &&
+      github.event.pull_request.head.ref == 'refactor/3dbaan-brand-foundation' &&
+      github.event.pull_request.user.login == 'morimilpabfelon-cell'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source branch
+        uses: actions/checkout@v4
+        with:
+          ref: refactor/3dbaan-brand-foundation
+          fetch-depth: 0
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Apply exact reviewed documentation replacements
+        run: python .audit/apply-brand-documentation.py
+
+      - name: Run ESLint
+        run: npm --workspace=packages/web run lint -- --max-warnings=0
+
+      - name: Build engine and web
+        run: npm run build
+
+      - name: Enforce quality gates
+        shell: bash
+        run: |
+          node scripts/collect-build-metrics.mjs
+          node scripts/verify-build-budgets.mjs
+          npm audit --omit=dev --json > artifacts/npm-audit-production.json || true
+          node scripts/summarize-npm-audit.mjs
+          node scripts/verify-npm-audit-policy.mjs
+
+      - name: Generate post-change brand inventory
+        run: node scripts/inventory-brand-references.mjs
+
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: brand-documentation-evidence
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Commit verified documentation changes
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            .claude/CLAUDE.md \
+            DESIGN.md \
+            llms.txt \
+            packages/engine/README.md \
+            packages/engine/llms.txt \
+            packages/engine/src/index.tsx \
+            packages/engine/src/types.ts \
+            packages/web/src/lib/types.ts
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo "Documentation already synchronized."
+            exit 0
+          fi
+          git commit -m "docs: complete 3dbaan public branding"
+          git push origin HEAD:refactor/3dbaan-brand-foundation
