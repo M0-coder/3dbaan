@@ -70,6 +70,14 @@ export function ProjectDialog({
   const [cloudBusy, setCloudBusy] = useState(false);
   const [status, setStatus] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const accountUserId = account.user?.id ?? null;
+
+  useEffect(() => {
+    const frameId = requestAnimationFrame(() => {
+      setActiveCloudRevision(null);
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [accountUserId]);
 
   const refreshProjects = () => setProjects(listLocalProjects());
 
