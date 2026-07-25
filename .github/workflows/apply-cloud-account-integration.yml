@@ -48,13 +48,43 @@ jobs:
         run: npm run build
 
       - name: Enforce quality gates
+        id: quality
+        continue-on-error: true
         shell: bash
         run: |
-          node scripts/collect-build-metrics.mjs
-          node scripts/verify-build-budgets.mjs
-          npm audit --omit=dev --json > artifacts/npm-audit-production.json || true
-          node scripts/summarize-npm-audit.mjs
-          node scripts/verify-npm-audit-policy.mjs
+          mkdir -p artifacts
+          set +e
+          {
+            node scripts/collect-build-metrics.mjs
+            metrics_status=$?
+            node scripts/verify-build-budgets.mjs
+            budget_status=$?
+            npm audit --omit=dev --json > artifacts/npm-audit-production.json
+            audit_command_status=$?
+            node scripts/summarize-npm-audit.mjs
+            summary_status=$?
+            node scripts/verify-npm-audit-policy.mjs
+            policy_status=$?
+            printf '\nstatuses metrics=%s budget=%s npm_audit=%s summary=%s policy=%s\n' \
+              "$metrics_status" "$budget_status" "$audit_command_status" "$summary_status" "$policy_status"
+            if [ "$metrics_status" -ne 0 ] || [ "$budget_status" -ne 0 ] || [ "$summary_status" -ne 0 ] || [ "$policy_status" -ne 0 ]; then
+              exit 1
+            fi
+          } 2>&1 | tee artifacts/cloud-quality.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Upload quality diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloud-account-quality-diagnostics
+          path: artifacts
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Fail when quality gates report errors
+        if: steps.quality.outcome != 'success'
+        run: exit 1
 
       - name: Commit verified integration
         shell: bash
