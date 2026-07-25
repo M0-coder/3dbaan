@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baselineCommit": "e93ba5be5b5c081f427bf0a28bf5f73e026ab6db",
+  "baselineCommit": "9e1705ec326103c5a32b5a385f4d7af87e2068d9",
   "baselineReason": "Supabase SSR accounts and manual cloud project synchronization",
   "budgets": [
     {
