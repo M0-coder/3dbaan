@@ -74,7 +74,10 @@ jobs:
           cache: npm
 
       - name: Apply exact reviewed replacements
-        run: python .audit/apply_warning_cleanup.py
+        shell: bash
+        run: |
+          python .audit/apply_warning_cleanup.py
+          python .audit/enforce_generated_alt.py
 
       - name: Install locked dependencies
         run: npm ci
