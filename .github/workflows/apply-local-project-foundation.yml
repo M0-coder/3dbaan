@@ -37,7 +37,10 @@ jobs:
         run: npm ci
 
       - name: Apply exact reviewed project integration
-        run: python .audit/apply-local-project-foundation.py
+        shell: bash
+        run: |
+          python .audit/apply-local-project-foundation.py
+          python .audit/fix-project-input-tab-type.py
 
       - name: Run ESLint
         run: npm --workspace=packages/web run lint -- --max-warnings=0
