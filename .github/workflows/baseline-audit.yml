@@ -52,3 +52,51 @@ jobs:
 
       - name: Run web lint
         run: npm --workspace=packages/web run lint
+
+  apply-warning-cleanup:
+    name: Verify and commit warning cleanup
+    if: github.actor != 'github-actions[bot]'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout source branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/eslint-warnings
+          fetch-depth: 0
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Apply exact reviewed replacements
+        run: python .audit/apply_warning_cleanup.py
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Verify zero ESLint warnings
+        run: npm --workspace=packages/web run lint -- --max-warnings=0
+
+      - name: Verify full build
+        run: npm run build
+
+      - name: Commit verified product changes
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            packages/web/src/components/generated-preview-image.tsx \
+            packages/web/src/components/controls-panel.tsx \
+            packages/web/src/components/export-bar.tsx \
+            packages/web/src/components/input-panel.tsx \
+            packages/web/src/components/svg-to-3d-canvas.tsx \
+            packages/web/src/components/video-trimmer.tsx
+          git diff --cached --check
+          git commit -m "fix: resolve inherited ESLint warnings"
+          git push origin HEAD:fix/eslint-warnings
