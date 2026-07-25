@@ -5,6 +5,9 @@
   "description": "Turn any SVG, text, or pixel art into an interactive 3D object — right in the browser.",
   "author": "Renato Costa <renatocesarcp@gmail.com>",
   "license": "MIT",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
