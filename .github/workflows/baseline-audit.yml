@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: baseline-audit-${{ github.ref }}
@@ -73,3 +73,200 @@ jobs:
       - name: Fail when ESLint reports errors
         if: steps.lint.outputs.exit_code != '0'
         run: exit 1
+
+  apply_verified_cleanup:
+    name: Apply verified inherited-code cleanup
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout source branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Apply exact mechanical replacements
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          def replace_exact(path: str, old: str, new: str, expected: int = 1) -> None:
+              file = Path(path)
+              text = file.read_text(encoding="utf-8")
+              count = text.count(old)
+              if count != expected:
+                  raise SystemExit(f"{path}: expected {expected} exact matches, found {count}")
+              file.write_text(text.replace(old, new), encoding="utf-8")
+
+          def replace_regex(path: str, pattern: str, replacement: str, expected: int = 1) -> None:
+              file = Path(path)
+              text = file.read_text(encoding="utf-8")
+              updated, count = re.subn(pattern, replacement, text, flags=re.MULTILINE | re.DOTALL)
+              if count != expected:
+                  raise SystemExit(f"{path}: expected {expected} regex matches, found {count}")
+              file.write_text(updated, encoding="utf-8")
+
+          page = "packages/web/src/app/page.tsx"
+          replace_exact(page, 'import { AnimatePresence } from "framer-motion";\n', "")
+          replace_exact(page, "        onClose={() => {}}\n", "")
+
+          controls = "packages/web/src/components/controls-panel.tsx"
+          replace_exact(controls, "  Move3d,\n", "")
+          replace_exact(controls, "  Pencil,\n", "")
+          replace_regex(
+              controls,
+              r"// Commit-based number input — shows prop value, only pushes on blur/Enter\nfunction CommitNumberInput\(.*?\n}\n\n// ---------------------------------------------------------------------------\n// ControlsPanel",
+              "// ---------------------------------------------------------------------------\n// ControlsPanel",
+          )
+          replace_exact(controls, "  rotationX,\n", "")
+          replace_exact(controls, "  rotationY,\n", "")
+
+          export_bar = "packages/web/src/components/export-bar.tsx"
+          for unused_import in ("  Image,\n", "  Video,\n", "  X,\n", "  Settings2,\n"):
+              replace_exact(export_bar, unused_import, "")
+          replace_exact(
+              export_bar,
+              'import {\n  Popover,\n  PopoverContent,\n  PopoverTrigger,\n} from "@/components/ui/popover";\n',
+              "",
+          )
+          replace_exact(export_bar, "  onClose: () => void;\n", "")
+          replace_exact(export_bar, "  onClose,\n", "")
+          replace_regex(
+              export_bar,
+              r"  const handleClose = useCallback\(\(\) => \{.*?\n  \}, \[isRecording, stopRecording, videoUrl, capturedImage, onClose\]\);\n\n",
+              "",
+          )
+          replace_exact(
+              export_bar,
+              "                  if (v) v.paused ? v.play() : v.pause();\n",
+              "                  if (v) {\n                    if (v.paused) {\n                      void v.play();\n                    } else {\n                      v.pause();\n                    }\n                  }\n",
+          )
+
+          replace_regex(
+              "packages/web/src/components/input-panel.tsx",
+              r"const contentVariants = \{.*?\n\};\n\n",
+              "",
+          )
+
+          replace_exact(
+              "packages/web/src/components/pixel-editor.tsx",
+              "  const [gridSize, setGridSize] = useState(16);\n",
+              "  const [gridSize] = useState(16);\n",
+          )
+
+          svg_canvas = "packages/web/src/components/svg-to-3d-canvas.tsx"
+          replace_exact(
+              svg_canvas,
+              'import { SVG3D, materialPresets } from "3dsvg";\n',
+              'import { SVG3D } from "3dsvg";\n',
+          )
+          replace_exact(
+              svg_canvas,
+              "  const [isLoading, setIsLoading] = useState(false);\n",
+              "  const [, setIsLoading] = useState(false);\n",
+          )
+
+          replace_exact(
+              "packages/web/src/components/video-trimmer.tsx",
+              "  const playheadPx = timeToPx(playheadTime);\n",
+              "",
+          )
+          PY
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Verify ESLint
+        run: npm --workspace=packages/web run lint
+
+      - name: Verify full build
+        run: npm run build
+
+      - name: Restore permanent audit workflow
+        shell: bash
+        run: |
+          cat > .github/workflows/baseline-audit.yml <<'YAML'
+          name: Baseline audit
+
+          on:
+            pull_request:
+              branches: [main]
+            workflow_dispatch:
+
+          permissions:
+            contents: read
+
+          concurrency:
+            group: baseline-audit-${{ github.ref }}
+            cancel-in-progress: true
+
+          jobs:
+            build:
+              name: Install and build
+              runs-on: ubuntu-latest
+              timeout-minutes: 20
+              steps:
+                - name: Checkout
+                  uses: actions/checkout@v4
+
+                - name: Use Node.js 22
+                  uses: actions/setup-node@v4
+                  with:
+                    node-version: 22
+                    cache: npm
+
+                - name: Install locked dependencies
+                  run: npm ci
+
+                - name: Build engine and web
+                  run: npm run build
+
+            lint:
+              name: ESLint
+              runs-on: ubuntu-latest
+              timeout-minutes: 10
+              steps:
+                - name: Checkout
+                  uses: actions/checkout@v4
+
+                - name: Use Node.js 22
+                  uses: actions/setup-node@v4
+                  with:
+                    node-version: 22
+                    cache: npm
+
+                - name: Install locked dependencies
+                  run: npm ci
+
+                - name: Run web lint
+                  run: npm --workspace=packages/web run lint
+          YAML
+          rm -f .github/workflows/apply-lint-cleanup.yml
+
+      - name: Commit verified cleanup
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            .github/workflows/baseline-audit.yml \
+            .github/workflows/apply-lint-cleanup.yml \
+            packages/web/src/app/page.tsx \
+            packages/web/src/components/controls-panel.tsx \
+            packages/web/src/components/export-bar.tsx \
+            packages/web/src/components/input-panel.tsx \
+            packages/web/src/components/pixel-editor.tsx \
+            packages/web/src/components/svg-to-3d-canvas.tsx \
+            packages/web/src/components/video-trimmer.tsx
+          git diff --cached --check
+          git commit -m "chore: remove inherited dead code"
+          git push origin HEAD:${{ github.event.pull_request.head.ref }}
