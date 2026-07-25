@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { GeneratedPreviewImage } from "@/components/generated-preview-image";
 import {
   Select,
   SelectContent,
@@ -265,7 +266,7 @@ export function ExportModal({
         }
       }, 150);
     },
-    [canvasRef, stopRecording]
+    [canvasRef, stopRecording, videoQuality]
   );
 
   const handleImageCapture = useCallback(() => {
@@ -277,7 +278,7 @@ export function ExportModal({
       },
       aspectRatioValue
     );
-  }, [captureFn, resolution, withBg, aspectRatioValue]);
+  }, [captureFn, withBg, aspectRatioValue]);
 
   const handleImageDownload = useCallback(() => {
     captureFn.current?.(resolution, withBg, (dataUrl) => {
@@ -368,6 +369,7 @@ export function ExportModal({
     videoFormat,
     videoQuality,
     aspectRatioValue,
+    aspect,
   ]);
 
   const cycleSec =
@@ -435,7 +437,7 @@ export function ExportModal({
               backgroundPosition: "0 0, 0 8px, 8px -8px, -8px 0px",
             }}
           >
-            <img
+            <GeneratedPreviewImage
               src={capturedImage}
               alt="Captured preview"
               className="w-full max-h-[60vh] object-contain"

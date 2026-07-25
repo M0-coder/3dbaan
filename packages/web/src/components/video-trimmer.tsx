@@ -12,6 +12,7 @@
 import { useRef, useState, useEffect, useCallback } from "react";
 import { Play, Pause } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { GeneratedPreviewImage } from "@/components/generated-preview-image";
 
 interface VideoTrimmerProps {
   videoUrl: string;
@@ -151,8 +152,15 @@ export function VideoTrimmer({
   }, [videoUrl, duration]);
 
   // Simple 1:1 mapping — full container width = full duration
-  const timeToPx = (t: number) => (t / (duration || 1)) * containerWidth;
-  const pxToTime = (px: number) => Math.max(0, Math.min(duration, (px / (containerWidth || 1)) * duration));
+  const timeToPx = useCallback(
+    (time: number) => (time / (duration || 1)) * containerWidth,
+    [duration, containerWidth]
+  );
+  const pxToTime = useCallback(
+    (px: number) =>
+      Math.max(0, Math.min(duration, (px / (containerWidth || 1)) * duration)),
+    [duration, containerWidth]
+  );
 
   // Throttled seek — batches seeks to one per animation frame
   const seekTo = useCallback((time: number) => {
@@ -198,7 +206,7 @@ export function VideoTrimmer({
         seekTo(clamped);
       }
     },
-    [dragging, trimStart, trimEnd, duration, onTrimStartChange, onTrimEndChange, seekTo, containerWidth]
+    [dragging, trimStart, trimEnd, duration, onTrimStartChange, onTrimEndChange, seekTo, pxToTime]
   );
 
   const handlePointerUp = useCallback(() => {
@@ -228,7 +236,7 @@ export function VideoTrimmer({
       setDragging("scrub");
       containerRef.current.setPointerCapture(e.pointerId);
     },
-    [trimStart, trimEnd, videoRef, containerWidth]
+    [trimStart, trimEnd, videoRef, pxToTime, seekTo]
   );
 
   const togglePlay = useCallback(() => {
@@ -272,7 +280,7 @@ export function VideoTrimmer({
           <div className="absolute inset-0 flex">
             {thumbnails.length > 0
               ? thumbnails.map((thumb, i) => (
-                  <img
+                  <GeneratedPreviewImage
                     key={i}
                     src={thumb}
                     alt=""
